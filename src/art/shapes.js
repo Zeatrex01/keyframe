@@ -14,6 +14,8 @@
 // highlight and rim light cut from the shape itself by the light's direction, painted inside a clip
 // of the shape) and paper (a piece of cut paper: a soft lifted shadow, a die-cut border, fibre
 // grain, scissor facets and creases). Both come from the guide (cel, paper) or the shape.
+// blur (a softness in the part's units) makes a shape soft: haze, a light shaft, a glow, or
+// something out of focus in front of the action.
 // Pure and isomorphic.
 
 import { StudioError } from '../shared/errors.js';
@@ -258,6 +260,16 @@ export function renderShapes(spec, style) {
   };
   const el = (tag, attrs) => `<${tag}${Object.entries(attrs).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => ` ${k}="${esc(typeof v === 'number' ? r2(v) : v)}"`).join('')}/>`;
   spec.shapes.forEach((s, i) => {
+    const start = body.length;
+    drawShape(s, i);
+    if (s?.blur === undefined || s.blur === 0) return;
+    // Soft: everything this shape drew, blurred together (haze, light, out-of-focus depth).
+    if (!(typeof s.blur === 'number' && s.blur > 0 && s.blur <= Math.max(W, H))) fail(`shapes[${i}]`, 'blur is a softness in the part\'s units, more than 0.');
+    const id = `f${++gid}`;
+    defs.push(`<filter id="${id}"><feGaussianBlur stdDeviation="${r2(s.blur)}"/></filter>`);
+    body.splice(start, body.length - start, `<g filter="url(#${id})">${body.slice(start).join('')}</g>`);
+  });
+  function drawShape(s, i) {
     const where = `shapes[${i}]`;
     if (!s || typeof s !== 'object') throw new StudioError('bad-argument', `${where} is not a shape.`, {});
     const g = geometry(s, style, where);
@@ -388,7 +400,7 @@ export function renderShapes(spec, style) {
         body.push(el(g.kind === 'rect' ? 'rect' : 'ellipse', { ...attrs, fill: '#ffffff', 'fill-opacity': r2(style.light.shine * 0.75) }));
       }
     }
-  });
+  }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${r2(W)} ${r2(H)}" width="${r2(W)}" height="${r2(H)}">${defs.length ? `<defs>${defs.join('')}</defs>` : ''}${body.join('')}</svg>`;
   return { svg, missing: [...new Set(missing)], texts };
 }

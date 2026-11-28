@@ -4,7 +4,10 @@
 //
 // Clip paths are drawn too (clip-path="url(#id)" on a shape or a group, the clipPath's shapes in the
 // user space of what it clips, nested clips intersecting), so a part can paint inside its own outline.
-// Not a browser: no text, filters, masks, patterns, images, <use> or CSS selectors.
+// One filter is drawn: a Gaussian blur (filter="url(#id)" naming a <filter> whose only primitive is
+// <feGaussianBlur stdDeviation="s"/>, s in the user units of what it blurs), for soft light, haze
+// and out-of-focus depth. Not a browser: no text, other filters, masks, patterns, images, <use> or
+// CSS selectors.
 // What it does not draw it names in `skipped`, so the drawing never silently differs.
 // Pure and isomorphic (the drawing board in the page can use it too).
 
@@ -465,6 +468,7 @@ export function rasterizeSvg(text, options = {}) {
   const index = node => { if (node.attrs.id) defs.set(node.attrs.id, node); node.children.forEach(index); };
   index(svg);
   const canvas = new Float32Array(width * height * 4);
+  let target = canvas;          // where shapes paint: the page, or a blurred group's own layer
   const skipped = new Set();
   const viewport = [viewBox[2], viewBox[3]];
 
@@ -491,16 +495,45 @@ export function rasterizeSvg(text, options = {}) {
     return mask;
   };
 
-  const draw = (node, ctm, parentStyle, groupAlpha, outerClip = null) => {
+  // The blur a filter reference stands for, in user units; null when it is not one blur.
+  const blurOf = ref => {
+    const id = /url\(\s*['"]?#([^)'"]+)['"]?\s*\)/.exec(ref)?.[1];
+    const node = id && defs.get(id);
+    const prims = node?.tag === 'filter' ? node.children : [];
+    if (prims.length !== 1 || prims[0].tag !== 'feGaussianBlur') return null;
+    const sd = numbers(prims[0].attrs.stdDeviation);
+    return sd.length && sd.every(v => Number.isFinite(v) && v >= 0) ? Math.max(...sd) : null;
+  };
+
+  const draw = (node, ctm, parentStyle, groupAlpha, outerClip = null, filtered = false) => {
     if (node.attrs.display === 'none' || node.attrs.visibility === 'hidden' || styleProp(node, 'display') === 'none') return;
-    if (['defs', 'clipPath', 'linearGradient', 'radialGradient', 'stop', 'title', 'desc', 'metadata', 'style'].includes(node.tag)) return;
+    if (['defs', 'clipPath', 'linearGradient', 'radialGradient', 'stop', 'title', 'desc', 'metadata', 'style', 'filter'].includes(node.tag)) return;
     const style = styleOf(node, parentStyle);
     const m = node.attrs.transform ? mul(ctm, parseTransform(node.attrs.transform)) : ctm;
+    const filterRef = filtered ? null : node.attrs.filter ?? styleProp(node, 'filter');
+    if (filterRef && filterRef !== 'none') {
+      const sd = blurOf(filterRef);
+      if (sd === null) skipped.add(`filter ${filterRef}: only one feGaussianBlur is drawn`);
+      else {
+        // The element on a layer of its own, blurred in device pixels, then laid over the page.
+        const page = target, layer = new Float32Array(width * height * 4);
+        target = layer;
+        draw(node, ctm, parentStyle, groupAlpha, outerClip, true);
+        target = page;
+        gaussianBlur(layer, width, height, sd * Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])));
+        for (let i = 0; i < layer.length; i += 4) {
+          const k = 1 - layer[i + 3];
+          page[i] = layer[i] + page[i] * k; page[i + 1] = layer[i + 1] + page[i + 1] * k;
+          page[i + 2] = layer[i + 2] + page[i + 2] * k; page[i + 3] = layer[i + 3] + page[i + 3] * k;
+        }
+        return;
+      }
+    }
     const alpha = groupAlpha * style.opacity;
     const clipRef = node.attrs['clip-path'] ?? styleProp(node, 'clip-path');
     const clip = clipRef && clipRef !== 'none' ? clipMask(clipRef, m, outerClip) : outerClip;
     if (node.tag === 'g' || node.tag === 'svg' || node.tag === 'a') { for (const c of node.children) draw(c, m, style, alpha, clip); return; }
-    if (node.attrs.mask || node.attrs.filter) skipped.add(`${node.tag}: mask and filter are ignored`);
+    if (node.attrs.mask) skipped.add(`${node.tag}: mask is ignored`);
     const det = Math.abs(m[0] * m[3] - m[1] * m[2]);
     const steps = Math.max(12, Math.min(64, Math.ceil(Math.sqrt(det) * 12)));
     const shape = shapeOf(node, steps, viewport, Math.sqrt(det));
@@ -510,13 +543,13 @@ export function rasterizeSvg(text, options = {}) {
     for (const sub of shape) for (const [x, y] of sub.points) bbox = [Math.min(bbox[0], x), Math.min(bbox[1], y), Math.max(bbox[2], x), Math.max(bbox[3], y)];
     const device = shape.map(sub => ({ points: sub.points.map(([x, y]) => apply(m, x, y)), closed: sub.closed }));
     const fill = node.tag === 'line' ? null : paintOf(style.fill, alpha * parseFloat(style['fill-opacity']), defs, m, bbox, viewport);
-    if (fill) composite(canvas, width, coverage(device.map(s => s.points), width, height, style['fill-rule'] === 'evenodd'), fill, clip);
+    if (fill) composite(target, width, coverage(device.map(s => s.points), width, height, style['fill-rule'] === 'evenodd'), fill, clip);
     const stroke = paintOf(style.stroke, alpha * parseFloat(style['stroke-opacity']), defs, m, bbox, viewport);
     const strokeWidth = length(style['stroke-width'], Math.hypot(...viewport) / Math.SQRT2, 1) * Math.sqrt(det);
     if (stroke && strokeWidth > 0) {
       const cap = style['stroke-linecap'] ?? 'butt';
       const rings = device.flatMap(s => strokeRings(s.points, s.closed, strokeWidth / 2, cap));
-      composite(canvas, width, coverage(rings, width, height, false), stroke, clip);
+      composite(target, width, coverage(rings, width, height, false), stroke, clip);
     }
   };
   for (const c of svg.children) draw(c, root, styleOf(svg, ROOT_STYLE), 1);
@@ -531,6 +564,41 @@ export function rasterizeSvg(text, options = {}) {
     data[i * 4 + 3] = Math.round(Math.min(1, a) * 255);
   }
   return { width, height, data, viewBox, skipped: [...skipped] };
+}
+
+/**
+ * A Gaussian blur of premultiplied RGBA floats in place: three box blurs each way, which a Gaussian
+ * of deviation `sigma` (pixels) is the limit of.
+ */
+export function gaussianBlur(px, width, height, sigma) {
+  if (!(sigma > 0.3)) return px;
+  // Box sizes whose three passes match the deviation (W. Jarosz, "Fast image convolutions").
+  const ideal = Math.sqrt(12 * sigma * sigma / 3 + 1);
+  let lo = Math.floor(ideal); if (lo % 2 === 0) lo--;
+  const m = Math.round((12 * sigma * sigma - 3 * lo * lo - 12 * lo - 9) / (-4 * lo - 4));
+  const radii = [0, 1, 2].map(i => ((i < m ? lo : lo + 2) - 1) / 2);
+  const tmp = new Float32Array(px.length);
+  const pass = (src, dst, r, len, lines, step, lineStep) => {
+    const n = 2 * r + 1;
+    for (let line = 0; line < lines; line++) {
+      const base = line * lineStep;
+      for (let c = 0; c < 4; c++) {
+        let acc = 0;
+        for (let k = -r; k <= r; k++) acc += src[base + Math.min(len - 1, Math.max(0, k)) * step + c];
+        for (let i = 0; i < len; i++) {
+          dst[base + i * step + c] = acc / n;
+          const add = Math.min(len - 1, i + r + 1), drop = Math.max(0, i - r);
+          acc += src[base + add * step + c] - src[base + drop * step + c];
+        }
+      }
+    }
+  };
+  for (const r of radii) {
+    if (r < 1) continue;
+    pass(px, tmp, r, width, height, 4, width * 4);
+    pass(tmp, px, r, height, width, width * 4, 4);
+  }
+  return px;
 }
 
 /** An SVG's size in user units (its viewBox, or width and height). */

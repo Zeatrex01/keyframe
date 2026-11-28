@@ -79,7 +79,8 @@ A part is drawn one of three ways, cheapest first:
    Shapes: `rect`, `circle`, `ellipse`, `poly`, `path`, `line`, `star`, `text` (the built-in
    stroke font) and `icon` (the icon family). Paint: `fill`, `stroke`, `sw`, `r`, `shade` (top-lit
    gradient), `shine`, `shadow`, `opacity`, `grad: [top, bottom]`, and the finishes `cel` (hard
-   anime shadow bands) and `paper` (a piece of cut paper) from [`drawing-styles.md`](drawing-styles.md).
+   anime shadow bands) and `paper` (a piece of cut paper) from [`drawing-styles.md`](drawing-styles.md),
+   and `blur` (a softness in the part's units) for haze, light shafts, glows and out-of-focus depth.
 3. **SVG**: `{ name: "leaf", svg: "<svg viewBox=...>...</svg>", at: [0, 0] }`, or a library item
    `asset:<pack>/<item>`. Use it for organic shapes the primitives do not reach.
 
