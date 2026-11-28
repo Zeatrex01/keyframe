@@ -5,6 +5,58 @@ All notable changes to this project. The format follows
 
 ## Unreleased
 
+## 0.0.5-beta - 2026-11-28
+
+Drawing styles (cel, paper, paint), a technique library, bold volume for the side figure, soft shapes; Mika redrawn.
+
+### Added
+
+- Drawing styles (`docs/drawing-styles.md`): anime cel shading, cut paper and papercraft, layered
+  2.5D depth and cartoon shape language, each with its sources and rules. Shapes take two
+  finishes: `cel` (hard shadow, deep shadow, highlight and rim-light bands cut from the shape by
+  the light, the shadow a multiplied hue-shifted tone) and `paper` (a soft lifted shadow, a
+  die-cut border, fibre grain, scissor facets, creases). New presets `anime-cel` and
+  `papercraft`; light may also come from the left or the right. `write_animation` takes a
+  parallax request on a bone's translate (`{ parallax, depth, delay, axes }`) and bakes it to
+  keys, for head turns made of flat layers and for scenery under a camera. The renderer draws
+  clip paths. Gate: `test/drawing-styles.test.js`.
+- The technique library (`docs/techniques.md`): every drawing technique the studio knows as a
+  card in one of four families (look, depth, form, output), with rules, measured numbers, the
+  settings that do it, a check and sources: clean, cartoon, anime cel, papercraft, painted light,
+  pixel art, layered turns and scenes, volume from light, measuring first, views that agree,
+  silhouette, anime and game-character proportions, sprites. `style_guide { techniques }` reads
+  the index, `{ technique }` one card, and `{ learn }` keeps numbers, rules, checks and lessons
+  learned from a reference, a critique or a pick on a card, per user, so they win next time.
+  Gate: `test/technique-library.test.js`.
+- Bold volume for the side figure: `{ component: 'figure', build: 'side', volume: 'bold' }` lights
+  it like an arcade fighter: hard cel bands from one key light in front and above replace the
+  soft painted shading, shadows shift hue (warm on skin, cool on cloth), the far arm and leg sink
+  a step into the shade, the chin casts a shadow on the chest and a soft contact shadow sits on
+  the ground. Opt-in, each setting can be changed. Gate: `test/figure-volume.test.js`.
+- Soft shapes: `blur` on a shape (a softness in the part's units) for haze, light shafts, glows and
+  out-of-focus foreground. The studio's SVG rasterizer now draws a Gaussian blur filter
+  (`feGaussianBlur`); any other filter is still named in `skipped`.
+- Paint finish: a third finish next to cel and paper. The shape is laid in from warm light to cool
+  shadow, then painted with small marks whose tone follows the light: `stroke` (land, rock, bark),
+  `leaf` (clumps lit on their own, leaves over the edge), `stone` (courses over dark mortar),
+  `tile` (a tiled roof: round tiles in columns, each casting a short shadow on the tile below),
+  `slab` (paving over dark joints; `depth` 0-1 lays it in perspective) and `blossom` (loose
+  clusters of five-petal flowers, with nothing laid under them so the sky shows between). Guide or
+  per shape: `paint`. Gate: `test/scene-brushes.test.js`.
+
+### Changed
+
+- Mika, the bundled anime example, redrawn with richer eyes, layered twin tails and both arms on
+  their own bones (three hand shapes), and seven new reaction clips: tilt, nod, shy, giggle, cheer,
+  talk, pout and look_around. Her head turns are 2.5D layered: each head layer slides by its own
+  depth (the nose furthest, the back hair and tails against the turn, the far eye closing in on
+  the nose) and the hair layers arrive a frame or two late.
+
+### Fixed
+
+- Pixel art: a see-through area (a soft ground shadow) is left out instead of becoming stray solid
+  pixels. Gate: `test/pixel.test.js`.
+
 ## 0.0.4-beta - 2026-11-28
 
 Path constraints, onion skin and a curve view; a 3D look for sprite stacks in Godot; dashed outlines; the asset catalog.
