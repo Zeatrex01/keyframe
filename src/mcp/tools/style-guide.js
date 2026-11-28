@@ -12,7 +12,7 @@ import { listLearned, readLearned, learnTechnique } from '../../core/techniques.
 /** Merge a change into a guide, one level deep for the grouped settings. */
 function merged(guide, change) {
   const out = { ...guide, ...change };
-  for (const key of ['palette', 'stroke', 'radius', 'light', 'type', 'sizes', 'cel', 'paper']) if (change[key]) out[key] = { ...guide[key], ...change[key] };
+  for (const key of ['palette', 'stroke', 'radius', 'light', 'type', 'sizes', 'cel', 'paper', 'paint']) if (change[key]) out[key] = { ...guide[key], ...change[key] };
   if (change.type?.size) out.type.size = { ...guide.type.size, ...change.type.size };
   return out;
 }

@@ -126,6 +126,17 @@ export const CEL_DEFAULTS = Object.freeze({ auto: false, shadow: 0.26, deep: 0, 
  * of a crease across the piece (degrees, or a list). `auto` makes every filled shape paper.
  */
 export const PAPER_DEFAULTS = Object.freeze({ auto: false, lift: 3, liftAlpha: 0.22, edge: 0, color: '#fffdf8', grain: 0.5, cut: 0, fold: null });
+/**
+ * Paint (a background painter's finish, src/art/paint.js): the base laid in from warm light to cool
+ * shadow, then brush marks inside it whose tone follows the light. brush: stroke, leaf, blossom
+ * (flower clusters), stone, tile (a tiled roof) or slab (paving);
+ * size: one mark (units); density: marks 0-1; tone: each mark's own variation 0-1; light: how far
+ * the lit side warms and the far side cools 0-1; edge: how far the outline wavers (units, 0 keeps
+ * it clean); warm / cool: the light's and the shadow's colour; depth: slab paving seen at a low
+ * angle 0-1 (0 is flat on). `auto` paints every filled shape.
+ */
+export const PAINT_DEFAULTS = Object.freeze({ auto: false, brush: 'stroke', size: 6, density: 0.6, tone: 0.18, light: 0.3, edge: 0, warm: '#ffe6b0', cool: '#3c3f6e', depth: 0 });
+export const PAINT_BRUSHES = Object.freeze(['stroke', 'leaf', 'blossom', 'stone', 'tile', 'slab']);
 export const LIGHT_FROM = Object.freeze(['top', 'top-left', 'top-right', 'left', 'right']);
 
 const clone = v => JSON.parse(JSON.stringify(v));
@@ -148,7 +159,7 @@ export function validateStyle(guide) {
   const out = { ...base, ...guide, format: STYLE_FORMAT, version: 1 };
   for (const key of ['palette', 'stroke', 'radius', 'light', 'type', 'sizes']) out[key] = { ...base[key], ...(guide[key] ?? {}) };
   out.type.size = { ...base.type.size, ...(guide.type?.size ?? {}) };
-  for (const [key, defaults] of /** @type {Array<[string, object]>} */ ([['cel', CEL_DEFAULTS], ['paper', PAPER_DEFAULTS]])) {
+  for (const [key, defaults] of /** @type {Array<[string, object]>} */ ([['cel', CEL_DEFAULTS], ['paper', PAPER_DEFAULTS], ['paint', PAINT_DEFAULTS]])) {
     if (base[key] || guide[key]) out[key] = { ...defaults, ...(base[key] ?? {}), ...(guide[key] ?? {}) };
     if (out[key]) problems.push(...finishProblems(key, out[key]));
   }
@@ -170,15 +181,19 @@ export function validateStyle(guide) {
   return out;
 }
 
-/** What is wrong with a cel or paper block (shared by the guide and by one shape's own settings). */
+/** What is wrong with a cel, paper or paint block (shared by the guide and by one shape's own settings). */
 export function finishProblems(key, o) {
-  const problems = [], known = Object.keys(key === 'cel' ? CEL_DEFAULTS : PAPER_DEFAULTS);
+  const problems = [], known = Object.keys(key === 'cel' ? CEL_DEFAULTS : key === 'paint' ? PAINT_DEFAULTS : PAPER_DEFAULTS);
   for (const k of Object.keys(o)) if (!known.includes(k) && k !== 'from') problems.push(`${key}.${k} is not a ${key} setting (${known.join(', ')}).`);
   const range = (k, lo, hi) => { if (o[k] !== undefined && !(typeof o[k] === 'number' && o[k] >= lo && o[k] <= hi)) problems.push(`${key}.${k} must be ${lo}-${hi}.`); };
   if (o.auto !== undefined && typeof o.auto !== 'boolean') problems.push(`${key}.auto is true or false.`);
   if (key === 'cel') {
     range('shadow', 0, 0.9); range('deep', 0, 1); range('highlight', 0, 0.5); range('rim', 0, 0.2); range('strength', 0, 1);
     if (o.tint !== undefined && !HEX.test(o.tint)) problems.push('cel.tint must be a #rrggbb colour.');
+  } else if (key === 'paint') {
+    range('size', 1, 200); range('density', 0, 1); range('tone', 0, 1); range('light', 0, 1); range('edge', 0, 100); range('depth', 0, 1);
+    if (o.brush !== undefined && !PAINT_BRUSHES.includes(o.brush)) problems.push(`paint.brush is ${PAINT_BRUSHES.join(', ')}.`);
+    for (const k of ['warm', 'cool']) if (o[k] !== undefined && !HEX.test(o[k])) problems.push(`paint.${k} must be a #rrggbb colour.`);
   } else {
     range('lift', 0, 40); range('liftAlpha', 0, 1); range('edge', 0, 20); range('grain', 0, 1); range('cut', 0, 80);
     if (o.color !== undefined && !HEX.test(o.color)) problems.push('paper.color must be a #rrggbb colour.');

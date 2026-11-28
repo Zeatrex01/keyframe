@@ -81,6 +81,8 @@ A part is drawn one of three ways, cheapest first:
    gradient), `shine`, `shadow`, `opacity`, `grad: [top, bottom]`, and the finishes `cel` (hard
    anime shadow bands) and `paper` (a piece of cut paper) from [`drawing-styles.md`](drawing-styles.md),
    and `blur` (a softness in the part's units) for haze, light shafts, glows and out-of-focus depth.
+   The `paint` finish's brushes include `blossom` for flowering branches, `tile` for tiled roofs and `slab` for paving (with `depth`
+   0-1 for a floor seen at a low angle).
 3. **SVG**: `{ name: "leaf", svg: "<svg viewBox=...>...</svg>", at: [0, 0] }`, or a library item
    `asset:<pack>/<item>`. Use it for organic shapes the primitives do not reach.
 

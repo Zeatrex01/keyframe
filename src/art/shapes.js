@@ -13,13 +13,15 @@
 // Two finishes change how a filled shape is painted: cel (anime colouring: hard bands of shadow,
 // highlight and rim light cut from the shape itself by the light's direction, painted inside a clip
 // of the shape) and paper (a piece of cut paper: a soft lifted shadow, a die-cut border, fibre
-// grain, scissor facets and creases). Both come from the guide (cel, paper) or the shape.
+// grain, scissor facets and creases); a third, paint (src/art/paint.js), paints the shape with brush
+// marks the way a background painter does. Each comes from the guide (cel, paper, paint) or the shape.
 // blur (a softness in the part's units) makes a shape soft: haze, a light shaft, a glow, or
 // something out of focus in front of the action.
 // Pure and isomorphic.
 
 import { StudioError } from '../shared/errors.js';
-import { colorOf, weightOf, radiusOf, lighten, darken, mix, multiply, CEL_DEFAULTS, PAPER_DEFAULTS, finishProblems } from './style.js';
+import { colorOf, weightOf, radiusOf, lighten, darken, mix, multiply, CEL_DEFAULTS, PAPER_DEFAULTS, PAINT_DEFAULTS, finishProblems } from './style.js';
+import { paintedBody, roughen } from './paint.js';
 import { pathPoints } from '../engine/svg.js';
 import { layoutText, strokesPath } from './font.js';
 import { GLYPHS, GLYPH_NAMES } from './glyphs.js';
@@ -113,7 +115,7 @@ function boxOfGeometry(g) {
 
 /** A finish (cel or paper) for one shape: the guide's settings under the shape's own, or null. */
 function finishOf(key, asked, style, where) {
-  const guide = style[key], defaults = key === 'cel' ? CEL_DEFAULTS : PAPER_DEFAULTS;
+  const guide = style[key], defaults = key === 'cel' ? CEL_DEFAULTS : key === 'paint' ? PAINT_DEFAULTS : PAPER_DEFAULTS;
   if (asked === false || (asked === undefined && !guide?.auto)) return null;
   if (asked !== undefined && asked !== true && (typeof asked !== 'object' || Array.isArray(asked))) throw new StudioError('bad-argument', `${where}.${key} is true, false or an object of ${key} settings.`, { [key]: asked });
   const o = { ...defaults, ...(guide ?? {}), ...(typeof asked === 'object' ? asked : {}) };
@@ -173,10 +175,10 @@ const fail = (where, message) => { throw new StudioError('bad-argument', `${wher
  * (flat, or cel bands clipped to the shape), then grain and creases clipped to it, then the outline.
  * @returns {string} SVG element text
  */
-function finishedShape({ s, g, box, cel, paper, style, rand, fill, sw, ink, tinted, opacity, el, newId, defs }) {
+function finishedShape({ s, g, box, cel, paper, paint, style, rand, fill, sw, ink, tinted, opacity, el, newId, defs }) {
   const out = [];
   const [bx, by, bw, bh] = box, small = Math.max(1, Math.min(bw, bh));
-  const u = towardLight((cel ?? paper)?.from ?? style.light.from);
+  const u = towardLight((cel ?? paper ?? paint)?.from ?? style.light.from);
   const shift = (k, extra = {}) => el(g.tag, { ...g.attrs, ...extra, transform: `translate(${r2(u[0] * k)} ${r2(u[1] * k)})` });
   const clipOf = (inner) => { const id = newId(); defs.push(`<clipPath id="${id}">${inner}</clipPath>`); return `url(#${id})`; };
   const shapeClip = () => clipOf(el(g.tag, { ...g.attrs }));
@@ -190,7 +192,8 @@ function finishedShape({ s, g, box, cel, paper, style, rand, fill, sw, ink, tint
     }
   }
   if (edge > 0) out.push(el(g.tag, { ...g.attrs, fill: paper.color, stroke: paper.color, 'stroke-width': r2(edge * 2), 'stroke-linejoin': 'round' }));
-  if (cel) {
+  if (paint) out.push(paintedBody({ g, box, paint, fill, u, rand, el, clipOf, outline: outlineOf(g)?.[0] ?? null }));
+  else if (cel) {
     // Bands from the dark edge inward: rim light, deep shadow, shadow; then the lit fill, then the
     // highlight on the lit edge. Each band is the shape moved toward the light, inside the shape.
     const shadowTone = multiply(fill, mix('#ffffff', cel.tint, cel.strength));
@@ -352,12 +355,14 @@ export function renderShapes(spec, style) {
     const finishable = g.kind !== 'line' && s.fill !== 'none' && ['rect', 'circle', 'ellipse', 'poly', 'star', 'path'].includes(g.kind);
     const cel = finishable ? finishOf('cel', s.cel, style, where) : (s.cel && s.cel !== false ? fail(where, 'cel paints filled rect, circle, ellipse, poly, star and path shapes.') : null);
     const paper = finishable ? finishOf('paper', s.paper, style, where) : (s.paper && s.paper !== false ? fail(where, 'paper is for filled rect, circle, ellipse, poly, star and path shapes.') : null);
-    if (cel || paper) {
+    const painted = finishable ? finishOf('paint', s.paint, style, where) : (s.paint && s.paint !== false ? fail(where, 'paint is for filled rect, circle, ellipse, poly, star and path shapes.') : null);
+    if (cel || paper || painted) {
       const rand = seeded(i * 7919 + Math.round(W * 31 + H * 17));
-      const geo = paper && paper.cut > 0 && s.dash === undefined ? facets(g, paper.cut, rand) : g;
+      const geo = paper && paper.cut > 0 && s.dash === undefined ? facets(g, paper.cut, rand)
+        : painted && painted.edge > 0 && s.dash === undefined ? roughen(g, outlineOf(g)?.[0], painted.size, painted.edge, rand) : g;
       const box = boxOfGeometry(geo);
       if (!box) fail(where, 'a path with cel or paper needs a box it can be measured from.');
-      body.push(finishedShape({ s, g: geo, box, cel, paper, style, rand, fill: colorOf(style, fillName), sw, ink, tinted, opacity, el, newId: () => `c${++gid}`, defs }));
+      body.push(finishedShape({ s, g: geo, box, cel, paper, paint: painted, style, rand, fill: colorOf(style, fillName), sw, ink, tinted, opacity, el, newId: () => `c${++gid}`, defs }));
       if (geo.box) frames.push([geo.box[0], geo.box[1], geo.box[0] + geo.box[2], geo.box[1] + geo.box[3]]);
       return;
     }
