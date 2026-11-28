@@ -75,8 +75,58 @@ export const STYLE_PRESETS = Object.freeze({
     type: { size: { sm: 14, md: 20, lg: 30 }, weight: 'regular', case: 'upper', outline: false },
     sizes: { button: [200, 56], buttonSmall: [110, 44], icon: 48, panel: [420, 300], bar: [300, 14], toggle: [72, 36] },
   },
+  'anime-cel': {
+    note: 'Light anime cel shading: bright flats, one hard hue-shifted shadow band and a small highlight per shape, thin coloured line art.',
+    palette: {
+      primary: '#5b8cff', secondary: '#ff7eb6', accent: '#ffd35c', danger: '#ff5d6c', reward: '#ffcf4a',
+      surface: '#f3f5ff', surfaceAlt: '#e3e8ff', panel: '#ffffff', ink: '#3a3550', text: '#ffffff', textDark: '#2e2a44', muted: '#a39fc0',
+      skin: '#ffe2d0', blush: '#ff9fae', hair: '#8a6ad6', eye: '#4f86e8',
+    },
+    stroke: { thin: 0.8, regular: 1.2, bold: 1.8, color: 'tint' },
+    radius: { sm: 6, md: 12, lg: 20, pill: 999 },
+    shape: 'soft',
+    light: { from: 'top-left', shade: 0, shine: 0, shadow: 0, shadowAlpha: 0 },
+    cel: { auto: true, shadow: 0.24, deep: 0, highlight: 0.06, rim: 0, tint: '#b48ab4', strength: 0.45 },
+    grid: 4,
+    type: { size: { sm: 16, md: 24, lg: 34 }, weight: 'bold', case: 'upper', outline: false },
+    sizes: { button: [200, 64], buttonSmall: [110, 48], icon: 48, panel: [420, 300], bar: [300, 20], toggle: [72, 40] },
+  },
+  papercraft: {
+    note: 'Cut paper: flat craft colours, no outline, each piece lifted by a soft shadow, fine fibre grain.',
+    palette: {
+      primary: '#e8684a', secondary: '#4f9d8f', accent: '#f2c14e', danger: '#d9534f', reward: '#f2c14e',
+      surface: '#f3e7d3', surfaceAlt: '#e6d5b8', panel: '#fffaf0', ink: '#3b2f2a', text: '#ffffff', textDark: '#3b2f2a', muted: '#a8998a', skin: '#f6d2b5',
+    },
+    stroke: { thin: 1, regular: 1.5, bold: 2, color: 'none' },
+    radius: { sm: 3, md: 6, lg: 10, pill: 999 },
+    shape: 'soft',
+    light: { from: 'top-left', shade: 0, shine: 0, shadow: 0, shadowAlpha: 0 },
+    paper: { auto: true, lift: 3, liftAlpha: 0.22, edge: 0, color: '#fffdf8', grain: 0.5, cut: 0, fold: null },
+    grid: 4,
+    type: { size: { sm: 16, md: 24, lg: 34 }, weight: 'bold', case: 'upper', outline: false },
+    sizes: { button: [200, 64], buttonSmall: [110, 48], icon: 48, panel: [420, 300], bar: [300, 20], toggle: [72, 40] },
+  },
 });
 export const DEFAULT_PRESET = 'clean';
+
+/**
+ * Cel shading (anime colouring): hard-edged bands of flat tone instead of a gradient. Sizes are
+ * fractions of each shape's smaller side. shadow: the shadow band on the side away from the light;
+ * deep: a second, darker band inside it (a fraction of the shadow); highlight: a light band on the
+ * lit edge; rim: a thin back-light at the dark edge. The shadow tone multiplies the fill by `tint`
+ * (a cool violet by default, so shadows shift in hue instead of turning grey) at `strength`.
+ * `auto` cels every filled shape; a shape opts out with cel: false.
+ */
+export const CEL_DEFAULTS = Object.freeze({ auto: false, shadow: 0.26, deep: 0, highlight: 0.06, rim: 0, tint: '#b48ab4', strength: 0.5 });
+/**
+ * Paper (cut paper and papercraft): every shape a piece of paper laid on the one under it.
+ * lift: the soft shadow it casts (units), liftAlpha its strength; edge: a cut white border (units,
+ * a sticker or die-cut look); color: the paper of that border; grain: paper fibre speckles 0-1;
+ * cut: scissor facets, the length of one straight cut (units, 0 is a smooth edge); fold: the angle
+ * of a crease across the piece (degrees, or a list). `auto` makes every filled shape paper.
+ */
+export const PAPER_DEFAULTS = Object.freeze({ auto: false, lift: 3, liftAlpha: 0.22, edge: 0, color: '#fffdf8', grain: 0.5, cut: 0, fold: null });
+export const LIGHT_FROM = Object.freeze(['top', 'top-left', 'top-right', 'left', 'right']);
 
 const clone = v => JSON.parse(JSON.stringify(v));
 
@@ -98,6 +148,10 @@ export function validateStyle(guide) {
   const out = { ...base, ...guide, format: STYLE_FORMAT, version: 1 };
   for (const key of ['palette', 'stroke', 'radius', 'light', 'type', 'sizes']) out[key] = { ...base[key], ...(guide[key] ?? {}) };
   out.type.size = { ...base.type.size, ...(guide.type?.size ?? {}) };
+  for (const [key, defaults] of /** @type {Array<[string, object]>} */ ([['cel', CEL_DEFAULTS], ['paper', PAPER_DEFAULTS]])) {
+    if (base[key] || guide[key]) out[key] = { ...defaults, ...(base[key] ?? {}), ...(guide[key] ?? {}) };
+    if (out[key]) problems.push(...finishProblems(key, out[key]));
+  }
   for (const [role, value] of Object.entries(out.palette)) {
     if (!ROLE.test(role)) problems.push(`palette role "${role}" must be a short camelCase word.`);
     if (typeof value !== 'string' || !HEX.test(value)) problems.push(`palette.${role} must be a #rrggbb colour.`);
@@ -107,13 +161,32 @@ export function validateStyle(guide) {
   for (const [k, v] of Object.entries(out.radius)) if (!(v >= 0)) problems.push(`radius.${k} must be 0 or more.`);
   for (const k of ['shade', 'shine', 'shadowAlpha']) if (!(out.light[k] >= 0 && out.light[k] <= 1)) problems.push(`light.${k} must be 0-1.`);
   if (!(out.light.shadow >= 0 && out.light.shadow <= 40)) problems.push('light.shadow must be 0-40 (units the shadow falls).');
-  if (!['top', 'top-left', 'top-right'].includes(out.light.from)) problems.push('light.from must be top, top-left or top-right.');
+  if (!LIGHT_FROM.includes(out.light.from)) problems.push(`light.from must be ${LIGHT_FROM.join(', ')}.`);
   if (!(out.grid >= 1 && out.grid <= 64)) problems.push('grid must be 1-64.');
   for (const [k, v] of Object.entries(out.type.size)) if (!(v > 0 && v <= 200)) problems.push(`type.size.${k} must be 1-200.`);
   if (!['upper', 'none'].includes(out.type.case)) problems.push('type.case must be upper or none.');
   for (const [k, v] of Object.entries(out.sizes)) if (!(typeof v === 'number' ? v > 0 : Array.isArray(v) && v.length === 2 && v.every(n => n > 0))) problems.push(`sizes.${k} must be a number or [w, h].`);
   if (problems.length) throw new StudioError('bad-style', `The style guide has problems: ${problems.join(' ')}`, { problems });
   return out;
+}
+
+/** What is wrong with a cel or paper block (shared by the guide and by one shape's own settings). */
+export function finishProblems(key, o) {
+  const problems = [], known = Object.keys(key === 'cel' ? CEL_DEFAULTS : PAPER_DEFAULTS);
+  for (const k of Object.keys(o)) if (!known.includes(k) && k !== 'from') problems.push(`${key}.${k} is not a ${key} setting (${known.join(', ')}).`);
+  const range = (k, lo, hi) => { if (o[k] !== undefined && !(typeof o[k] === 'number' && o[k] >= lo && o[k] <= hi)) problems.push(`${key}.${k} must be ${lo}-${hi}.`); };
+  if (o.auto !== undefined && typeof o.auto !== 'boolean') problems.push(`${key}.auto is true or false.`);
+  if (key === 'cel') {
+    range('shadow', 0, 0.9); range('deep', 0, 1); range('highlight', 0, 0.5); range('rim', 0, 0.2); range('strength', 0, 1);
+    if (o.tint !== undefined && !HEX.test(o.tint)) problems.push('cel.tint must be a #rrggbb colour.');
+  } else {
+    range('lift', 0, 40); range('liftAlpha', 0, 1); range('edge', 0, 20); range('grain', 0, 1); range('cut', 0, 80);
+    if (o.color !== undefined && !HEX.test(o.color)) problems.push('paper.color must be a #rrggbb colour.');
+    const folds = o.fold === null || o.fold === undefined ? [] : Array.isArray(o.fold) ? o.fold : [o.fold];
+    if (folds.length > 4 || !folds.every(Number.isFinite)) problems.push('paper.fold is an angle in degrees, or up to four.');
+  }
+  if (o.from !== undefined && !LIGHT_FROM.includes(o.from) && !Number.isFinite(o.from)) problems.push(`${key}.from is ${LIGHT_FROM.join(', ')} or an angle in degrees (90 is from the top).`);
+  return problems;
 }
 
 // ---------------------------------------------------------------- colours
@@ -124,6 +197,8 @@ const toHex = rgb => `#${rgb.map(v => Math.max(0, Math.min(255, Math.round(v))).
 export const mix = (a, b, t) => { const x = toRgb(a), y = toRgb(b); return toHex(x.map((v, i) => v + (y[i] - v) * t)); };
 export const lighten = (c, t) => mix(c, '#ffffff', t);
 export const darken = (c, t) => mix(c, '#000000', t);
+/** Multiply two colours, as a multiply layer does (a shadow tone that keeps the fill's hue). */
+export const multiply = (a, b) => { const y = toRgb(b); return toHex(toRgb(a).map((v, i) => v * y[i] / 255)); };
 /** Grey of the same lightness, for a disabled state. */
 export const desaturate = (c, t = 1) => { const [r, g, b] = toRgb(c); const l = 0.3 * r + 0.59 * g + 0.11 * b; return mix(c, toHex([l, l, l]), t); };
 /** Relative luminance (WCAG), 0 black to 1 white. */
@@ -185,6 +260,8 @@ export function styleSummary(style) {
     stroke: `${style.stroke.thin}/${style.stroke.regular}/${style.stroke.bold} in ${style.stroke.color === 'tint' ? 'a shade darker than each fill' : style.stroke.color}`,
     radius: Object.entries(style.radius).map(([k, v]) => `${k} ${v}`).join(', '),
     light: `from ${style.light.from}, shade ${style.light.shade}, shine ${style.light.shine}, shadow ${style.light.shadow}`,
+    ...(style.cel ? { cel: `${style.cel.auto ? 'on every filled shape' : 'on shapes that ask (cel: true)'}: shadow ${style.cel.shadow}, deep ${style.cel.deep}, highlight ${style.cel.highlight}, rim ${style.cel.rim}, tint ${style.cel.tint} at ${style.cel.strength}` } : {}),
+    ...(style.paper ? { paper: `${style.paper.auto ? 'every filled shape is paper' : 'shapes that ask (paper: true) are paper'}: lift ${style.paper.lift}, edge ${style.paper.edge}, grain ${style.paper.grain}, cut ${style.paper.cut}` } : {}),
     grid: style.grid,
     type: `${style.type.weight}, ${style.type.case === 'upper' ? 'capitals' : 'as written'}, sizes ${Object.entries(style.type.size).map(([k, v]) => `${k} ${v}`).join(' ')}`,
     sizes: style.sizes,

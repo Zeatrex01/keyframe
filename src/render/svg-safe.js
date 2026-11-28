@@ -3,7 +3,7 @@
 // shapes themselves, not a picture of them.
 //
 // Only what the studio's rasterizer draws survives: shapes, groups, gradients and their
-// geometry and paint attributes. Everything else is dropped (scripts, event handlers, links,
+// geometry and paint attributes, and clip paths. Everything else is dropped (scripts, event handlers, links,
 // images, foreignObject, external url() references), so the page can create the elements with
 // setAttribute and nothing in a part can run. Ids are prefixed per part, so two parts on one
 // board never share a gradient by accident. Pure and isomorphic.
@@ -11,14 +11,14 @@
 import { parseXml } from '../engine/svg.js';
 
 const SHAPES = new Set(['path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon']);
-const CONTAINERS = new Set(['g', 'defs']);
+const CONTAINERS = new Set(['g', 'defs', 'clipPath']);
 const PAINT_SERVERS = new Set(['linearGradient', 'radialGradient', 'stop']);
 export const SAFE_TAGS = Object.freeze([...SHAPES, ...CONTAINERS, ...PAINT_SERVERS]);
 
 const GEOMETRY = ['d', 'x', 'y', 'width', 'height', 'cx', 'cy', 'r', 'rx', 'ry', 'x1', 'y1', 'x2', 'y2', 'points', 'fx', 'fy', 'offset'];
 const PAINT = ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit', 'fill-opacity', 'stroke-opacity',
-  'opacity', 'fill-rule', 'stop-color', 'stop-opacity', 'display', 'visibility'];
-const OTHER = ['transform', 'gradientUnits', 'gradientTransform', 'spreadMethod', 'id'];
+  'opacity', 'fill-rule', 'clip-rule', 'clip-path', 'stop-color', 'stop-opacity', 'display', 'visibility'];
+const OTHER = ['transform', 'gradientUnits', 'gradientTransform', 'spreadMethod', 'clipPathUnits', 'id'];
 export const SAFE_ATTRIBUTES = Object.freeze([...GEOMETRY, ...PAINT, ...OTHER]);
 const ALLOWED = new Set(SAFE_ATTRIBUTES);
 

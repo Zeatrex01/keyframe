@@ -25,6 +25,7 @@ import { StudioError } from '../shared/errors.js';
 import { handlesFor, isValidHandles, presetNames } from '../spine/curves/presets.js';
 import { BONE_CHANNELS, SLOT_CHANNELS, segmentCurve } from '../spine/curves/recurve.js';
 import { bakeFollows } from './follow.js';
+import { bakeParallax } from './parallax.js';
 
 const BONE_VALUE_CHANNELS = new Set(['rotate', 'translate', 'translatex', 'translatey', 'scale', 'scalex', 'scaley',
   'shear', 'shearx', 'sheary']);
@@ -93,7 +94,7 @@ function forEachTimeline(animation, visit) {
  * @param {object} animation native Spine 4.2 animation object (one clip)
  * @param {{ holdFromStart?: boolean, fps?: number }} [options]
  * @returns {{ animation: object, held: string[], snapped: Array<{ where: string, from: number, to: number }>,
- *   presets: Array<{ where: string, preset: string }>, followed: object[] }}
+ *   presets: Array<{ where: string, preset: string }>, followed: object[], layered: object[] }}
  *   A new object; the input is never mutated.
  */
 export function normalizeAnimation(animation, { holdFromStart = true, fps } = {}) {
@@ -105,7 +106,8 @@ export function normalizeAnimation(animation, { holdFromStart = true, fps } = {}
   if (fps !== undefined && !(fps > 0 && fps <= 240)) throw new StudioError('bad-argument', 'fps must be between 0 and 240.', { fps });
 
   const out = structuredClone(animation);
-  // follow requests become ordinary rotate keys before anything else looks at the clip
+  // parallax and follow requests become ordinary keys before anything else looks at the clip
+  const layered = bakeParallax(out, { fps: fps ?? 30 });
   const followed = bakeFollows(out, { fps: fps ?? 30 });
   const held = [];
   const snapped = [];
@@ -132,7 +134,7 @@ export function normalizeAnimation(animation, { holdFromStart = true, fps } = {}
     expandPresets(keys, where, curveSpec, presets);
     for (const key of keys) if (key.time === 0) delete key.time; // Spine omits time 0
   });
-  return { animation: out, held, snapped, presets, followed };
+  return { animation: out, held, snapped, presets, followed, layered };
 }
 
 // A curve given as its shape: { handles: [x1, y1, x2, y2] }, normalized like a preset (x is the

@@ -2,7 +2,9 @@
 // rig (shapes, paths, groups with transforms, solid and gradient fills, strokes, opacity), turned
 // into straight-alpha RGBA pixels with anti-aliased edges.
 //
-// Not a browser: no text, filters, masks, clip paths, patterns, images, <use> or CSS selectors.
+// Clip paths are drawn too (clip-path="url(#id)" on a shape or a group, the clipPath's shapes in the
+// user space of what it clips, nested clips intersecting), so a part can paint inside its own outline.
+// Not a browser: no text, filters, masks, patterns, images, <use> or CSS selectors.
 // What it does not draw it names in `skipped`, so the drawing never silently differs.
 // Pure and isomorphic (the drawing board in the page can use it too).
 
@@ -395,11 +397,11 @@ function coverage(polygons, width, height, evenOdd) {
 }
 
 /** Composite a paint through a coverage mask, source-over, into a premultiplied float canvas. */
-function composite(canvas, width, mask, paint) {
+function composite(canvas, width, mask, paint, clip = null) {
   const { cov, y0, y1 } = mask;
   for (let y = y0; y <= y1; y++) {
     for (let x = 0; x < width; x++) {
-      const i = y * width + x, c = Math.min(1, cov[i]);
+      const i = y * width + x, c = Math.min(1, cov[i]) * (clip ? clip[i] : 1);
       if (c <= 0) continue;
       const col = paint.color ?? paint.at(x + 0.5, y + 0.5);
       const a = col[3] * c;
@@ -466,14 +468,39 @@ export function rasterizeSvg(text, options = {}) {
   const skipped = new Set();
   const viewport = [viewBox[2], viewBox[3]];
 
-  const draw = (node, ctm, parentStyle, groupAlpha) => {
+  // The coverage of a clipPath in the user space `m` of what it clips, intersected with `outer`.
+  const clipMask = (ref, m, outer) => {
+    const id = /url\(\s*['"]?#([^)'"]+)['"]?\s*\)/.exec(ref)?.[1];
+    const node = id && defs.get(id);
+    if (!node || node.tag !== 'clipPath') { skipped.add(`clip-path ${ref} does not name a clipPath`); return outer; }
+    const mask = new Float32Array(width * height);
+    const base = node.attrs.transform ? mul(m, parseTransform(node.attrs.transform)) : m;
+    const add = (child, cm) => {
+      if (child.attrs.display === 'none') return;
+      const mm = child.attrs.transform ? mul(cm, parseTransform(child.attrs.transform)) : cm;
+      if (child.tag === 'g') { child.children.forEach(c => add(c, mm)); return; }
+      const det = Math.abs(mm[0] * mm[3] - mm[1] * mm[2]);
+      const shape = shapeOf(child, Math.max(12, Math.min(64, Math.ceil(Math.sqrt(det) * 12))), viewport, Math.sqrt(det));
+      if (!shape?.length) return;
+      const rule = child.attrs['clip-rule'] ?? styleProp(child, 'clip-rule') ?? node.attrs['clip-rule'];
+      const { cov, y0, y1 } = coverage(shape.map(sub => sub.points.map(([x, y]) => apply(mm, x, y))), width, height, rule === 'evenodd');
+      for (let i = y0 * width; i < (y1 + 1) * width; i++) { const c = Math.min(1, cov[i]); if (c > 0) mask[i] = 1 - (1 - mask[i]) * (1 - c); }
+    };
+    node.children.forEach(c => add(c, base));
+    if (outer) for (let i = 0; i < mask.length; i++) mask[i] *= outer[i];
+    return mask;
+  };
+
+  const draw = (node, ctm, parentStyle, groupAlpha, outerClip = null) => {
     if (node.attrs.display === 'none' || node.attrs.visibility === 'hidden' || styleProp(node, 'display') === 'none') return;
+    if (['defs', 'clipPath', 'linearGradient', 'radialGradient', 'stop', 'title', 'desc', 'metadata', 'style'].includes(node.tag)) return;
     const style = styleOf(node, parentStyle);
     const m = node.attrs.transform ? mul(ctm, parseTransform(node.attrs.transform)) : ctm;
     const alpha = groupAlpha * style.opacity;
-    if (node.tag === 'g' || node.tag === 'svg' || node.tag === 'a') { for (const c of node.children) draw(c, m, style, alpha); return; }
-    if (['defs', 'linearGradient', 'radialGradient', 'stop', 'title', 'desc', 'metadata', 'style'].includes(node.tag)) return;
-    if (node.attrs['clip-path'] || node.attrs.mask || node.attrs.filter) skipped.add(`${node.tag}: clip-path, mask and filter are ignored`);
+    const clipRef = node.attrs['clip-path'] ?? styleProp(node, 'clip-path');
+    const clip = clipRef && clipRef !== 'none' ? clipMask(clipRef, m, outerClip) : outerClip;
+    if (node.tag === 'g' || node.tag === 'svg' || node.tag === 'a') { for (const c of node.children) draw(c, m, style, alpha, clip); return; }
+    if (node.attrs.mask || node.attrs.filter) skipped.add(`${node.tag}: mask and filter are ignored`);
     const det = Math.abs(m[0] * m[3] - m[1] * m[2]);
     const steps = Math.max(12, Math.min(64, Math.ceil(Math.sqrt(det) * 12)));
     const shape = shapeOf(node, steps, viewport, Math.sqrt(det));
@@ -483,13 +510,13 @@ export function rasterizeSvg(text, options = {}) {
     for (const sub of shape) for (const [x, y] of sub.points) bbox = [Math.min(bbox[0], x), Math.min(bbox[1], y), Math.max(bbox[2], x), Math.max(bbox[3], y)];
     const device = shape.map(sub => ({ points: sub.points.map(([x, y]) => apply(m, x, y)), closed: sub.closed }));
     const fill = node.tag === 'line' ? null : paintOf(style.fill, alpha * parseFloat(style['fill-opacity']), defs, m, bbox, viewport);
-    if (fill) composite(canvas, width, coverage(device.map(s => s.points), width, height, style['fill-rule'] === 'evenodd'), fill);
+    if (fill) composite(canvas, width, coverage(device.map(s => s.points), width, height, style['fill-rule'] === 'evenodd'), fill, clip);
     const stroke = paintOf(style.stroke, alpha * parseFloat(style['stroke-opacity']), defs, m, bbox, viewport);
     const strokeWidth = length(style['stroke-width'], Math.hypot(...viewport) / Math.SQRT2, 1) * Math.sqrt(det);
     if (stroke && strokeWidth > 0) {
       const cap = style['stroke-linecap'] ?? 'butt';
       const rings = device.flatMap(s => strokeRings(s.points, s.closed, strokeWidth / 2, cap));
-      composite(canvas, width, coverage(rings, width, height, false), stroke);
+      composite(canvas, width, coverage(rings, width, height, false), stroke, clip);
     }
   };
   for (const c of svg.children) draw(c, root, styleOf(svg, ROOT_STYLE), 1);

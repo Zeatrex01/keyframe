@@ -22,7 +22,8 @@ Start from a preset and change what the project needs:
 { "preset": "clean", "set": { "palette": { "primary": "#4cc461", "brand": "#ff7a00" }, "radius": { "md": 14 } } }
 ```
 
-Presets: `clean`, the default (no dark outline, only a thin edge a shade darker than each fill
+Presets: `anime-cel` and `papercraft` add the finishes in [`drawing-styles.md`](drawing-styles.md)
+(cel shading, cut paper, and layered 2.5D depth for animation). `clean`, the default (no dark outline, only a thin edge a shade darker than each fill
 (`stroke.color: "tint"`), gentle radii, a soft top light and a light shadow, plain capitals without an outline),
 `casual-game` (an optional cartoon look: thick dark outline, pill corners, glossy shine), `flat-web` (no outline,
 small radii, soft shadow, sentence case), `dark-sci` (sharp corners, thin bright lines on dark
@@ -74,7 +75,8 @@ A part is drawn one of three ways, cheapest first:
 2. **Shapes**: `{ name: "coin", box: [64, 64], shapes: [{ circle: [32, 32, 28], fill: "reward", shine: true }], at: [0, 0] }`.
    Shapes: `rect`, `circle`, `ellipse`, `poly`, `path`, `line`, `star`, `text` (the built-in
    stroke font) and `icon` (the icon family). Paint: `fill`, `stroke`, `sw`, `r`, `shade` (top-lit
-   gradient), `shine`, `shadow`, `opacity`, `grad: [top, bottom]`.
+   gradient), `shine`, `shadow`, `opacity`, `grad: [top, bottom]`, and the finishes `cel` (hard
+   anime shadow bands) and `paper` (a piece of cut paper) from [`drawing-styles.md`](drawing-styles.md).
 3. **SVG**: `{ name: "leaf", svg: "<svg viewBox=...>...</svg>", at: [0, 0] }`, or a library item
    `asset:<pack>/<item>`. Use it for organic shapes the primitives do not reach.
 
@@ -158,6 +160,6 @@ In 0.0.1: everything above, and the live Draw board (each part traced as the AI 
 replay, speed and an instant mode; the owner moves, scales, re-pivots and re-parents parts).
 
 Not in 0.0.1, on the roadmap: boolean operations on shapes, outline fonts and font files, text on
-a path, masks and filters, a full vector editor in the page, painting raster textures. The drawing
+a path, masks and filters (clip paths are drawn), a full vector editor in the page, painting raster textures. The drawing
 side makes clean, consistent game and web assets; it is not a replacement for a full illustration
 program, and an owner's own art always wins over placeholder art.

@@ -10,7 +10,7 @@ import { projectStyle } from '../style-file.js';
 /** Merge a change into a guide, one level deep for the grouped settings. */
 function merged(guide, change) {
   const out = { ...guide, ...change };
-  for (const key of ['palette', 'stroke', 'radius', 'light', 'type', 'sizes']) if (change[key]) out[key] = { ...guide[key], ...change[key] };
+  for (const key of ['palette', 'stroke', 'radius', 'light', 'type', 'sizes', 'cel', 'paper']) if (change[key]) out[key] = { ...guide[key], ...change[key] };
   if (change.type?.size) out.type.size = { ...guide.type.size, ...change.type.size };
   return out;
 }
@@ -30,8 +30,8 @@ export default {
   name: 'style_guide',
   tier: 'core',
   writes: true,
-  summary: 'The project\'s art direction: palette by role, stroke weights, corner radii, light, grid, type and sizes. Read it, start it from a preset, or change it.',
-  description: `The art-direction step before drawing. The guide lives in <project>/keyframe.style.json and every part drawn with \`shapes\` or a \`component\` in draw_rig follows it by name: fill "primary", sw "bold", r "md". With no arguments it returns the guide (or the default preset while the project has none). \`preset\` starts the guide from one of: ${Object.entries(STYLE_PRESETS).map(([k, v]) => `${k} (${v.note})`).join(' ')} \`set\` changes parts of it: { palette: { primary: "#4cc461", ... }, stroke: { thin, regular, bold, color: a role, #rrggbb, "tint" (a shade darker than each fill) or "none" }, radius: { sm, md, lg, pill }, light: { from: top | top-left | top-right, shade 0-1, shine 0-1, shadow units, shadowAlpha 0-1 }, grid, type: { size: { sm, md, lg }, weight: bold | regular, case: upper | none, outline }, sizes: { button: [w, h], icon, ... }, note }. Palette roles are your own words too (brand, gold). After a change, draw_rig { name, restyle: true } redraws a drawing with it. The answer warns when a label colour cannot be read on its fill.`,
+  summary: 'The project\'s art direction: palette by role, strokes, radii, light, cel or paper finish, type, sizes. Read, preset or change it.',
+  description: `The art-direction step before drawing. The guide lives in <project>/keyframe.style.json and every part drawn with \`shapes\` or a \`component\` in draw_rig follows it by name: fill "primary", sw "bold", r "md". With no arguments it returns the guide (or the default preset while the project has none). \`preset\` starts the guide from one of: ${Object.entries(STYLE_PRESETS).map(([k, v]) => `${k} (${v.note})`).join(' ')} \`set\` changes parts of it: { palette: { primary: "#4cc461", ... }, stroke: { thin, regular, bold, color: a role, #rrggbb, "tint" (a shade darker than each fill) or "none" }, radius: { sm, md, lg, pill }, light: { from: top | top-left | top-right | left | right, shade 0-1, shine 0-1, shadow units, shadowAlpha 0-1 }, cel: { auto (every filled shape), shadow 0-0.9 (band width, a fraction of each shape's smaller side), deep 0-1 (a darker band inside it), highlight 0-0.5, rim 0-0.2 (back-light at the dark edge), tint #rrggbb (the shadow multiplies the fill by it, so shadows shift hue instead of going grey), strength 0-1 }, paper: { auto, lift units (the soft shadow a piece casts), liftAlpha, edge units (a white die-cut border), color, grain 0-1, cut units (scissor facets), fold degrees (a crease) }, grid, type: { size: { sm, md, lg }, weight: bold | regular, case: upper | none, outline }, sizes: { button: [w, h], icon, ... }, note }. Palette roles are your own words too (brand, gold). After a change, draw_rig { name, restyle: true } redraws a drawing with it. The answer warns when a label colour cannot be read on its fill.`,
   inputSchema: {
     type: 'object', additionalProperties: false,
     properties: {

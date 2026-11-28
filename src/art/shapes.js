@@ -10,10 +10,15 @@
 // ("primary", "primary-20", "#rrggbb", "none"), sw (thin, regular, bold or a number), dash ([on, off]
 // lengths, a dashed outline), and the
 // light of the guide: shade (top-lit gradient), shine (a highlight), shadow (a drop shadow).
+// Two finishes change how a filled shape is painted: cel (anime colouring: hard bands of shadow,
+// highlight and rim light cut from the shape itself by the light's direction, painted inside a clip
+// of the shape) and paper (a piece of cut paper: a soft lifted shadow, a die-cut border, fibre
+// grain, scissor facets and creases). Both come from the guide (cel, paper) or the shape.
 // Pure and isomorphic.
 
 import { StudioError } from '../shared/errors.js';
-import { colorOf, weightOf, radiusOf, lighten, darken, mix } from './style.js';
+import { colorOf, weightOf, radiusOf, lighten, darken, mix, multiply, CEL_DEFAULTS, PAPER_DEFAULTS, finishProblems } from './style.js';
+import { pathPoints } from '../engine/svg.js';
 import { layoutText, strokesPath } from './font.js';
 import { GLYPHS, GLYPH_NAMES } from './glyphs.js';
 
@@ -81,6 +86,59 @@ function outlineOf(g) {
   return null;
 }
 
+/** Unit vector pointing toward the light, in SVG space (y down). */
+function towardLight(from) {
+  const named = { top: 90, 'top-left': 127, 'top-right': 53, left: 180, right: 0 };
+  const deg = typeof from === 'number' ? from : named[from] ?? 90, a = deg * Math.PI / 180;
+  return [Math.cos(a), -Math.sin(a)];
+}
+
+/** A small seeded random generator (mulberry32), so a drawing is the same every time. */
+function seeded(seed) {
+  let t = seed >>> 0;
+  return () => { t = (t + 0x6d2b79f5) >>> 0; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
+}
+
+/** The box of a shape, measured from its path when it has none. */
+function boxOfGeometry(g) {
+  if (g.box) return g.box;
+  if (g.kind !== 'path') return null;
+  const pts = pathPoints(g.attrs.d, 8).flatMap(sub => sub.points);
+  if (!pts.length) return null;
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
+}
+
+/** A finish (cel or paper) for one shape: the guide's settings under the shape's own, or null. */
+function finishOf(key, asked, style, where) {
+  const guide = style[key], defaults = key === 'cel' ? CEL_DEFAULTS : PAPER_DEFAULTS;
+  if (asked === false || (asked === undefined && !guide?.auto)) return null;
+  if (asked !== undefined && asked !== true && (typeof asked !== 'object' || Array.isArray(asked))) throw new StudioError('bad-argument', `${where}.${key} is true, false or an object of ${key} settings.`, { [key]: asked });
+  const o = { ...defaults, ...(guide ?? {}), ...(typeof asked === 'object' ? asked : {}) };
+  const problems = finishProblems(key, o);
+  if (problems.length) throw new StudioError('bad-argument', `${where}: ${problems.join(' ')}`, { problems });
+  return o;
+}
+
+/** A shape's outline cut into straight scissor facets about `len` long, each corner nudged a little. */
+function facets(g, len, rand) {
+  const line = outlineOf(g)?.[0];
+  if (!line) return g;
+  const pts = [], corners = g.kind === 'poly' || g.kind === 'star';
+  let next = 0, run = 0;
+  for (let i = 1; i < line.length; i++) {
+    const [ax, ay] = line[i - 1], [bx, by] = line[i], seg = Math.hypot(bx - ax, by - ay);
+    if (corners) { pts.push([ax, ay]); next = run + len * (0.7 + rand() * 0.6); }
+    while (next < run + seg) { const t = (next - run) / seg; pts.push([ax + (bx - ax) * t, ay + (by - ay) * t]); next += len * (0.7 + rand() * 0.6); }
+    run += seg;
+  }
+  if (pts.length < 3) return g;
+  const jitter = len * 0.08;
+  const moved = pts.map(([x, y]) => [x + (rand() - 0.5) * 2 * jitter, y + (rand() - 0.5) * 2 * jitter]);
+  const xs = moved.map(p => p[0]), ys = moved.map(p => p[1]);
+  return { kind: 'poly', tag: 'polygon', pts: moved, attrs: { points: moved.map(p => p.map(r2).join(',')).join(' ') }, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)] };
+}
+
 /**
  * Polylines cut into dashes [on, off] along their length, as SVG path data.
  * @param {number[][][]} lines
@@ -104,6 +162,79 @@ function dashPath(lines, [on, off]) {
     }
   }
   return d;
+}
+
+const fail = (where, message) => { throw new StudioError('bad-argument', `${where}: ${message}`, { where }); };
+
+/**
+ * A filled shape with its finish: paper underneath (lifted shadow, die-cut border), then the body
+ * (flat, or cel bands clipped to the shape), then grain and creases clipped to it, then the outline.
+ * @returns {string} SVG element text
+ */
+function finishedShape({ s, g, box, cel, paper, style, rand, fill, sw, ink, tinted, opacity, el, newId, defs }) {
+  const out = [];
+  const [bx, by, bw, bh] = box, small = Math.max(1, Math.min(bw, bh));
+  const u = towardLight((cel ?? paper)?.from ?? style.light.from);
+  const shift = (k, extra = {}) => el(g.tag, { ...g.attrs, ...extra, transform: `translate(${r2(u[0] * k)} ${r2(u[1] * k)})` });
+  const clipOf = (inner) => { const id = newId(); defs.push(`<clipPath id="${id}">${inner}</clipPath>`); return `url(#${id})`; };
+  const shapeClip = () => clipOf(el(g.tag, { ...g.attrs }));
+  const edge = paper?.edge ?? 0;
+  if (paper && paper.lift > 0 && paper.liftAlpha > 0) {
+    // The piece lifted off the one under it: three soft copies, away from the light, widening.
+    for (const k of [1, 0.66, 0.33]) {
+      const a = r2(paper.liftAlpha / 3);
+      out.push(el(g.tag, { ...g.attrs, fill: ink, 'fill-opacity': a, stroke: ink, 'stroke-opacity': a, 'stroke-width': r2(edge * 2 + paper.lift * k * 0.9), 'stroke-linejoin': 'round',
+        transform: `translate(${r2(-u[0] * paper.lift * (0.5 + k * 0.5))} ${r2(-u[1] * paper.lift * (0.5 + k * 0.5))})` }));
+    }
+  }
+  if (edge > 0) out.push(el(g.tag, { ...g.attrs, fill: paper.color, stroke: paper.color, 'stroke-width': r2(edge * 2), 'stroke-linejoin': 'round' }));
+  if (cel) {
+    // Bands from the dark edge inward: rim light, deep shadow, shadow; then the lit fill, then the
+    // highlight on the lit edge. Each band is the shape moved toward the light, inside the shape.
+    const shadowTone = multiply(fill, mix('#ffffff', cel.tint, cel.strength));
+    const bands = [];
+    const shadow = cel.shadow * small;
+    if (cel.rim > 0) bands.push({ to: cel.rim * small, color: mix(fill, '#ffffff', 0.4) });
+    if (cel.deep > 0) bands.push({ to: Math.max(cel.rim * small + 0.5, shadow * cel.deep), color: multiply(shadowTone, mix('#ffffff', cel.tint, cel.strength * 0.8)) });
+    if (shadow > 0) bands.push({ to: Math.max(shadow, (bands[bands.length - 1]?.to ?? 0) + 0.5), color: shadowTone });
+    const first = bands.length ? bands[0].color : fill;
+    out.push(el(g.tag, { ...g.attrs, fill: first }));
+    const inside = [];
+    bands.forEach((b, k) => inside.push(shift(b.to, { fill: bands[k + 1]?.color ?? fill })));
+    if (cel.highlight > 0) {
+      const lit = bands.length ? clipOf(shift(bands[bands.length - 1].to)) : null;
+      const hl = [el(g.tag, { ...g.attrs, fill: mix(fill, '#fffaf0', 0.5) }), shift(-cel.highlight * small, { fill })];
+      inside.push(lit ? `<g clip-path="${lit}">${hl.join('')}</g>` : hl.join(''));
+    }
+    if (inside.length) out.push(`<g clip-path="${shapeClip()}">${inside.join('')}</g>`);
+  } else out.push(el(g.tag, { ...g.attrs, fill }));
+  if (paper && (paper.grain > 0 || paper.fold !== null)) {
+    const inside = [];
+    if (paper.grain > 0) {
+      // Paper fibre: a fixed scatter of faint light and dark specks, more on a bigger piece.
+      const count = Math.min(140, Math.round(bw * bh / 70 * paper.grain));
+      for (let n = 0; n < count; n++) {
+        const light = rand() < 0.5;
+        inside.push(el('circle', { cx: bx + rand() * bw, cy: by + rand() * bh, r: r2(0.3 + rand() * 0.6), fill: light ? '#ffffff' : darken(fill, 0.35), 'fill-opacity': r2(0.08 + rand() * 0.1) }));
+      }
+    }
+    const folds = paper.fold === null ? [] : Array.isArray(paper.fold) ? paper.fold : [paper.fold];
+    const cx = bx + bw / 2, cy = by + bh / 2, far = (bw + bh) * 2;
+    for (const deg of folds) {
+      // A crease through the middle: the side turned from the light a little darker, a pale ridge.
+      const a = deg * Math.PI / 180, dx = Math.cos(a), dy = -Math.sin(a), nx = -dy, ny = dx;
+      const away = nx * u[0] + ny * u[1] > 0 ? -1 : 1;
+      const quad = [[cx - dx * far, cy - dy * far], [cx + dx * far, cy + dy * far], [cx + dx * far + nx * far * away, cy + dy * far + ny * far * away], [cx - dx * far + nx * far * away, cy - dy * far + ny * far * away]];
+      inside.push(el('polygon', { points: quad.map(p => p.map(r2).join(',')).join(' '), fill: '#000000', 'fill-opacity': 0.09 }));
+      inside.push(el('line', { x1: cx - dx * far, y1: cy - dy * far, x2: cx + dx * far, y2: cy + dy * far, stroke: '#ffffff', 'stroke-opacity': 0.35, 'stroke-width': r2(Math.max(0.6, small * 0.012)) }));
+    }
+    if (inside.length) out.push(`<g clip-path="${shapeClip()}">${inside.join('')}</g>`);
+  }
+  // The outline last, over the bands, as the line art of the shape.
+  const strokeColor = s.stroke === false ? 'none' : s.stroke !== undefined ? colorOf(style, s.stroke)
+    : tinted ? darken(fill, TINT) : colorOf(style, style.stroke.color === 'none' ? 'none' : style.stroke.color);
+  if (strokeColor !== 'none' && sw > 0) out.push(el(g.tag, { ...g.attrs, fill: 'none', stroke: strokeColor, 'stroke-width': sw, 'stroke-linejoin': 'round', ...(g.kind === 'path' ? { 'stroke-linecap': 'round' } : {}) }));
+  return `<g${opacity !== undefined ? ` opacity="${opacity}"` : ''}>${out.join('')}</g>`;
 }
 
 /**
@@ -206,6 +337,18 @@ export function renderShapes(spec, style) {
     }
 
     const fillName = s.fill ?? (g.kind === 'line' ? 'none' : 'primary');
+    const finishable = g.kind !== 'line' && s.fill !== 'none' && ['rect', 'circle', 'ellipse', 'poly', 'star', 'path'].includes(g.kind);
+    const cel = finishable ? finishOf('cel', s.cel, style, where) : (s.cel && s.cel !== false ? fail(where, 'cel paints filled rect, circle, ellipse, poly, star and path shapes.') : null);
+    const paper = finishable ? finishOf('paper', s.paper, style, where) : (s.paper && s.paper !== false ? fail(where, 'paper is for filled rect, circle, ellipse, poly, star and path shapes.') : null);
+    if (cel || paper) {
+      const rand = seeded(i * 7919 + Math.round(W * 31 + H * 17));
+      const geo = paper && paper.cut > 0 && s.dash === undefined ? facets(g, paper.cut, rand) : g;
+      const box = boxOfGeometry(geo);
+      if (!box) fail(where, 'a path with cel or paper needs a box it can be measured from.');
+      body.push(finishedShape({ s, g: geo, box, cel, paper, style, rand, fill: colorOf(style, fillName), sw, ink, tinted, opacity, el, newId: () => `c${++gid}`, defs }));
+      if (geo.box) frames.push([geo.box[0], geo.box[1], geo.box[0] + geo.box[2], geo.box[1] + geo.box[3]]);
+      return;
+    }
     const fill = g.kind === 'line' ? 'none' : colorOf(style, fillName);
     // A filled box text may sit in (and be fitted to); a frame inside the stroke.
     if (fill !== 'none' && g.box && (g.kind === 'rect' || g.kind === 'circle' || g.kind === 'ellipse')) {

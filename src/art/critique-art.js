@@ -14,7 +14,7 @@
 // renderer (src/engine/svg.js).
 
 import { parseXml, rasterizeSvg, svgSize } from '../engine/svg.js';
-import { colorOf, mix, desaturate, contrast } from './style.js';
+import { colorOf, mix, multiply, desaturate, contrast } from './style.js';
 
 const toRgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 const dist = (a, b) => { const x = toRgb(a), y = toRgb(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
@@ -24,6 +24,7 @@ const r1 = v => Math.round(v * 10) / 10;
 function paintsOf(svg) {
   const colors = new Set(), strokes = [];
   const walk = (node, inherited) => {
+    if (node.tag === 'clipPath') return;
     const style = {};
     for (const decl of String(node.attrs.style ?? '').split(';')) { const i = decl.indexOf(':'); if (i > 0) style[decl.slice(0, i).trim()] = decl.slice(i + 1).trim(); }
     const get = k => node.attrs[k] ?? style[k];
@@ -38,7 +39,10 @@ function paintsOf(svg) {
       const linecap = get('stroke-linecap') ?? inherited.cap;
       const fill = get('fill') ?? inherited.fill;
       // Text and icon details are drawn as round-capped strokes with no fill: they are lettering, not outlines.
-      if (w > 0 && !(fill === 'none' && linecap === 'round')) strokes.push({ w, scale: inherited.scale });
+      // A see-through stroke (a paper piece's soft shadow, a crease) or one in the shape's own fill
+      // (a die-cut border) is part of a finish, not an outline weight.
+      const soft = parseFloat(get('stroke-opacity') ?? '1') < 1;
+      if (w > 0 && !(fill === 'none' && linecap === 'round') && !soft && stroke !== fill) strokes.push({ w, scale: inherited.scale });
     }
     let scale = inherited.scale;
     const t = node.attrs.transform;
@@ -60,7 +64,15 @@ function allowedTones(style) {
       for (let a = 0; a <= 1.0001; a += 0.05) out.push(mix(base, '#ffffff', a), mix(base, '#000000', a));
       for (let a = 0.05; a <= 0.6; a += 0.05) for (let b = 0.05; b <= 0.6; b += 0.05) out.push(mix(mix(base, '#ffffff', a), '#000000', b));
     }
+    // A cel finish paints each role's own shadow, deep shadow, highlight and rim tones.
+    if (style.cel) {
+      const shadow = multiply(c, mix('#ffffff', style.cel.tint, style.cel.strength));
+      for (const t of [shadow, multiply(shadow, mix('#ffffff', style.cel.tint, style.cel.strength * 0.8)), mix(c, '#fffaf0', 0.5), mix(c, '#ffffff', 0.4)]) {
+        for (let a = 0; a <= 0.3001; a += 0.05) out.push(mix(t, '#000000', a), mix(t, '#ffffff', a));
+      }
+    }
   }
+  if (style.paper) out.push(style.paper.color);
   return out;
 }
 

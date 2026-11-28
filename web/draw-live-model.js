@@ -18,7 +18,7 @@ const GAP_MS = 120;        // a beat between two parts
 export function shapesOf(tree) {
   const out = [];
   const walk = (nodes, trail) => nodes.forEach((n, i) => {
-    if (n.tag === 'defs' || n.tag === 'linearGradient' || n.tag === 'radialGradient' || n.tag === 'stop') return;
+    if (n.tag === 'defs' || n.tag === 'clipPath' || n.tag === 'linearGradient' || n.tag === 'radialGradient' || n.tag === 'stop') return;
     if (n.tag === 'g') { walk(n.children ?? [], [...trail, i]); return; }
     out.push({ trail: [...trail, i], tag: n.tag, stroked: paints(n, 'stroke', trail, tree), filled: n.tag !== 'line' && n.tag !== 'polyline' ? paints(n, 'fill', trail, tree) : false });
   });
