@@ -110,10 +110,13 @@ export function pixelate(img, factor, palette) {
   const votes = new Float64Array(palette.length);
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     const c0 = cover[y * width + x];
-    // Half covered is kept. So is a fifth when no neighbour is half covered: a line thinner than
-    // a pixel (a bowstring, a whisker) stays a line instead of breaking up; the soft edge of a
-    // solid shape, beside its covered pixels, does not grow a fringe.
-    const thin = c0 >= 0.2 && Math.max(coverAt(x - 1, y), coverAt(x + 1, y), coverAt(x, y - 1), coverAt(x, y + 1)) < 0.5;
+    // Half covered is kept. So is a fifth when no neighbour is half covered and the pixel stands out
+    // from the neighbours on both sides along one axis: a line thinner than a pixel (a bowstring, a
+    // whisker) stays a line instead of breaking up; the soft edge of a solid shape, beside its
+    // covered pixels, does not grow a fringe; and a see-through area (a soft ground shadow) is
+    // left out, as pixel art has no see-through pixels, instead of turning into stray solid ones.
+    const l = coverAt(x - 1, y), rr = coverAt(x + 1, y), u = coverAt(x, y - 1), d = coverAt(x, y + 1), peak = c0 * 0.8;
+    const thin = c0 >= 0.2 && Math.max(l, rr, u, d) < 0.5 && ((l < peak && rr < peak) || (u < peak && d < peak));
     if (c0 < 0.5 && !thin) continue;
     votes.fill(0);
     for (let sy = 0; sy < factor; sy++) for (let sx = 0; sx < factor; sx++) {

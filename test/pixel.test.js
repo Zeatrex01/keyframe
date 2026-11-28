@@ -47,6 +47,14 @@ test('a line thinner than a pixel stays an unbroken line; a solid shape grows no
   assert.deepEqual(px(out, 3, 0), [...DARK, 255]);
 });
 
+test('a see-through area (a soft shadow) is left out, not turned into stray solid pixels', () => {
+  // A soft shadow: a wide area at a quarter opacity; a thin opaque line crosses it.
+  const hi = image(40, 16, (x, y) => (x === 21 ? [...DARK, 255] : y >= 4 && y < 12 ? [...DARK, 64] : null));
+  const out = pixelate(hi, 4, [RED, DARK]);
+  for (const x of [1, 2, 3, 7, 8]) for (const y of [1, 2]) assert.equal(px(out, x, y)[3], 0, `the shadow at ${x},${y} is left out`);
+  for (let y = 0; y < 4; y++) assert.deepEqual(px(out, 5, y), [...DARK, 255], `the line holds at row ${y}`);
+});
+
 test('a clearly darker line keeps the pixels it holds a good share of', () => {
   const block = darkCols => image(4, 4, x => (x < darkCols ? [...DARK, 255] : [...RED, 255]));
   assert.deepEqual(px(pixelate(block(1), 4, [RED, DARK]), 0, 0), [...RED, 255], 'a quarter of a pixel: the fill wins');
