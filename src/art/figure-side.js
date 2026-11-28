@@ -6,6 +6,7 @@
 //
 // Dressed for a fight with `armor: 'plate' | 'leather'` and `weapons: ['sword', 'spear', 'bow', 'axe']`
 // (src/art/figure-gear.js): armour pieces and a weapon are parts of their own, so a game swaps them.
+// `volume: 'bold'` (or an object of settings) lights it like an arcade fighter (src/art/figure-volume.js).
 //
 // Parts (y up, the origin on the ground under the hips): body (the torso, turning at the hips: it
 // carries everything, so moving it moves the whole character), head (turning at the neck), eye,
@@ -16,6 +17,7 @@ import { colorOf, darken } from './style.js';
 import { armourPieces, weaponPart, arrowPart } from './figure-gear.js';
 import { wardrobeParts } from './figure-wardrobe.js';
 import { formPart, form, shade, PROFILES, footPath, solePath, fistShapes } from './figure-form.js';
+import { volumeOf, withVolume } from './figure-volume.js';
 
 export const SIDE_PARTS = Object.freeze(['upperArmBack', 'forearmBack', 'handBack', 'thighBack', 'shinBack', 'footBack', 'body', 'head', 'eye',
   'thighFront', 'shinFront', 'footFront', 'upperArmFront', 'forearmFront', 'handFront']);
@@ -172,5 +174,10 @@ export function sideParts(c, style) {
   parts.push(...gear.head());
   if (wardrobe) parts.push(...wardrobe.head());
   leg('Front', same); arm('Front', same);
-  return parts;
+  // Bold volume (src/art/figure-volume.js): hard cel bands from one key light, a deeper far side,
+  // the chin's shadow and a contact shadow. Opt-in: a game picks its look.
+  const volume = volumeOf(c.volume);
+  if (!volume) return parts;
+  const chest = bare && !(c.wear ?? []).includes('shirt') ? skin : hex(c.shirt ?? 'primary');
+  return withVolume(parts, volume, { hex, chest, head: { at: [k(0.02), headY], w: headW, h: headH } });
 }
