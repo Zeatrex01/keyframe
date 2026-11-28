@@ -30,7 +30,7 @@ Every refusal carries `fix` (how to get past it) and, for argument problems, an 
 | [`delete_animation`](#delete_animation) | core | Deletes named animations from a delivery file, all or nothing; owner files are refused. |
 | [`set_curves`](#set_curves) | core | Applies an easing preset (or raw handles) to the segments of an animation; key values and times never move. |
 | [`add_effect`](#add_effect) | core | Adds an effect to a clip (emitter, burst, trail, flash, glow, shake) as plain bones, slots and keys every player shows alike. |
-| [`style_guide`](#style_guide) | core | The project's art direction: palette by role, strokes, radii, light, cel or paper finish, type, sizes. Read, preset or change it. |
+| [`style_guide`](#style_guide) | core | Art direction (palette, strokes, radii, light, cel/paper, type, sizes) and the technique library (read, learn). |
 | [`draw_rig`](#draw_rig) | core | Draws placeholder art as SVG parts and builds the rig from it: a skeleton, an atlas and a page image the studio plays at once. |
 | [`critique_art`](#critique_art) | core | The art director's check of a drawing against the style guide: palette drift, outline weights, alignment, silhouettes at small size, states too alike, contrast. Writes a contact sheet to look at. |
 | [`export_art`](#export_art) | core | Exports a drawing for engines and the web: trimmed PNGs per part and state with pivots at any scale, a sprite sheet with a JSON map, clean SVG, a clip as PNG frames, and an embeddable web player. |
@@ -790,7 +790,7 @@ Example:
 
 ## style_guide
 
-*core, writes files.* The project's art direction: palette by role, strokes, radii, light, cel or paper finish, type, sizes. Read, preset or change it.
+*core, writes files.* Art direction (palette, strokes, radii, light, cel/paper, type, sizes) and the technique library (read, learn).
 
 **Use when:** Before drawing anything for a project, and whenever its look changes: fix the palette by role, outline weights, corner radii, light, type and sizes every drawn part follows.
 
@@ -798,11 +798,16 @@ Example:
 
 The art-direction step before drawing. The guide lives in <project>/keyframe.style.json and every part drawn with `shapes` or a `component` in draw_rig follows it by name: fill "primary", sw "bold", r "md". With no arguments it returns the guide (or the default preset while the project has none). `preset` starts the guide from one of: clean (Refined and calm: no dark outline, only a thin edge a shade darker than each fill; form from shape, colour and a soft top light; gentle radii, a light drop shadow, plain capitals without an outline.) casual-game (Chunky cartoon game UI (optional, never the default): thick dark outline, pill and soft corners, light from the top, a glossy shine.) flat-web (Clean web UI: no outline, small radii, flat fills with a soft shadow, sentence case.) dark-sci (Sci-fi HUD: sharp corners, thin bright lines on dark panels, glow instead of shadow.) anime-cel (Light anime cel shading: bright flats, one hard hue-shifted shadow band and a small highlight per shape, thin coloured line art.) papercraft (Cut paper: flat craft colours, no outline, each piece lifted by a soft shadow, fine fibre grain.) `set` changes parts of it: { palette: { primary: "#4cc461", ... }, stroke: { thin, regular, bold, color: a role, #rrggbb, "tint" (a shade darker than each fill) or "none" }, radius: { sm, md, lg, pill }, light: { from: top | top-left | top-right | left | right, shade 0-1, shine 0-1, shadow units, shadowAlpha 0-1 }, cel: { auto (every filled shape), shadow 0-0.9 (band width, a fraction of each shape's smaller side), deep 0-1 (a darker band inside it), highlight 0-0.5, rim 0-0.2 (back-light at the dark edge), tint #rrggbb (the shadow multiplies the fill by it, so shadows shift hue instead of going grey), strength 0-1 }, paper: { auto, lift units (the soft shadow a piece casts), liftAlpha, edge units (a white die-cut border), color, grain 0-1, cut units (scissor facets), fold degrees (a crease) }, grid, type: { size: { sm, md, lg }, weight: bold | regular, case: upper | none, outline }, sizes: { button: [w, h], icon, ... }, note }. Palette roles are your own words too (brand, gold). After a change, draw_rig { name, restyle: true } redraws a drawing with it. The answer warns when a label colour cannot be read on its fill.
 
+The technique library: every look, depth trick, form rule and output the studio knows, as cards in four families (look, depth, form, output). `techniques: true` returns the index and the learning steps; `technique: "<id>"` returns one card (rules, measured numbers, the studio settings that do it, how to check it, sources, lessons). Read the cards that fit before drawing; their numbers win over guesses. `learn: { technique, source, rules?, numbers?, check?, lesson?, summary?, when? }` keeps what was learned from a reference, a critique or a pick on that card, per user, so every later project starts from it: `source` says what was studied, `numbers` are measured ({ name: number | [min, max] }), a `lesson` is what was off and how it was fixed. A new card also needs { family, name, summary, rules }.
+
 | Argument | Type | Meaning |
 |---|---|---|
 | `preset` | `clean` \\| `casual-game` \\| `flat-web` \\| `dark-sci` \\| `anime-cel` \\| `papercraft` | Start the guide (or start it again) from a preset. |
 | `set` | object | The settings to change; the rest stays. |
 | `name` | string | A name for the guide (the art direction of this project). |
+| `techniques` | boolean | true returns the drawing-technique library: every family with one line per card, and the learning steps. |
+| `technique` | string | The id of a technique card (from the index): its rules, numbers, studio settings, checks, sources and lessons. |
+| `learn` | object | What was learned, kept on a card per user: { technique (id), source (what was studied), rules?, numbers? (measured: { name: number \| [min, max] }), check?, lesson? (what was off and the fix), summary?, when? }; a new card also needs { family, name, summary, rules }. |
 
 Example:
 

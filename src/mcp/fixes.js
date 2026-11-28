@@ -44,6 +44,8 @@ const SPECIFIC = {
   'not-ours': 'draw_rig only redraws files it drew (a <name>.parts.json sits beside them): choose another `name` or `folder`.',
   'check-failed': 'The findings name what the check rejects in the drawing: fix those parts and call again.',
   'bad-parts': 'Fix the parts the message lists (unique names, an existing parent, one SVG with a viewBox each) and call again.',
+  'unknown-technique': 'Pick an id from `available` (style_guide { techniques: true } lists them by family), or learn a new card with style_guide { learn: { technique, family, name, summary, rules, source } }.',
+  'nothing-learned': 'Add what the reference or critique taught: rules, numbers measured from it, a check, or a lesson (what was off and how it was fixed).',
   'bad-style': 'Fix the settings the message lists: palette colours as #rrggbb, weights and radii as numbers, light amounts from 0 to 1; style_guide with no arguments shows the guide as it is.',
   'no-drawing': 'Give the <name>.parts.json file draw_rig wrote (scan_project lists the project\'s files), or draw it first with draw_rig.',
   'bad-aseprite': 'The message names what could not be read: save the file again in Aseprite (File > Save, not an export), or hide or merge the layers it names, then import again.',

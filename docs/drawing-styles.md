@@ -6,6 +6,9 @@ papercraft**, **layered 2.5D** (a head or a scene made of flat layers that turn 
 follows, and the settings that do it. The tools are the same as in [`drawing.md`](drawing.md):
 `style_guide`, `draw_rig`, `critique_art`, `write_animation`.
 
+Each look is also a card in the [technique library](techniques.md), with its numbers and what
+was learned since.
+
 Whatever the look, three rules hold:
 
 - **Show before applying.** A new look on an existing project is drawn as variations first and one

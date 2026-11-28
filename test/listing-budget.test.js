@@ -27,7 +27,9 @@ import { compactSchema } from '../src/mcp/describe.js';
 // tiles and nine-slice panels), one boolean.
 // 2026-11-28: raised to 32,400 for find_assets, the 31st core tool: the asset catalog (the
 // project, the library and the owner's asset folders; usage and changes), one-word hints.
-const BUDGET_BYTES = 32400;
+// 2026-11-28: raised to 32,560 for the drawing-technique library on style_guide (`techniques`,
+// `technique`, `learn`): three two-word hints, the cards themselves behind the call.
+const BUDGET_BYTES = 32560;
 const SUMMARY_MAX = 220;      // one or two sentences
 
 test('the compact listing of the real tool set stays under budget', async () => {

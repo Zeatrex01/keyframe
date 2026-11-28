@@ -22,6 +22,9 @@ Start from a preset and change what the project needs:
 { "preset": "clean", "set": { "palette": { "primary": "#4cc461", "brand": "#ff7a00" }, "radius": { "md": 14 } } }
 ```
 
+Before drawing a kind of thing or a look, read its card in the [technique library](techniques.md)
+(`style_guide { techniques: true }`): rules and measured numbers, and what was learned since.
+
 Presets: `anime-cel` and `papercraft` add the finishes in [`drawing-styles.md`](drawing-styles.md)
 (cel shading, cut paper, and layered 2.5D depth for animation). `clean`, the default (no dark outline, only a thin edge a shade darker than each fill
 (`stroke.color: "tint"`), gentle radii, a soft top light and a light shadow, plain capitals without an outline),
