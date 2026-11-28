@@ -12,7 +12,7 @@ files every time.
 | File | What it is |
 |---|---|
 | `build.js` | runs the example scripts below |
-| `mika.js` | Mika: cuts a bendable right arm out of the painted anime rig, then her emotion and wave clips |
+| `mika.js` | Mika: packs the painted anime rig (both arms, three hand shapes, a `face` bone for small head turns), then her emotion, wave and reaction clips |
 | `pip.js` | Pip: keeps one look of the painted human rig, adds a leaf bone for squash, then idle, jump, walk and cheer |
 | `chest.js` | the reward chest: art, rig and the `appear` and `glow` clips |
 | `play-button.js` | the PLAY button: art, rig, its states on track 0 and the badge on track 1 |

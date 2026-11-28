@@ -7,6 +7,7 @@
 //   pivot  where its bone sits in icon space (default: the art centre); it rotates and scales there
 //   parent name of the piece whose bone carries this one (default: 'body')
 //   draw   runs in the browser on a 2D canvas of w x h logical px (y DOWN), drawn at 3x
+// icon.helpers: optional source that adds drawing helpers to K for this icon's draw functions.
 // Every icon also gets: root > body (pivot at the bottom centre, for squash and jumps), a ground
 // `shadow`, two `sparkle` slots and a notification `badge` (the last three hidden in setup).
 const fs = require('fs'), path = require('path'); const { chromium } = require('playwright');
@@ -48,7 +49,7 @@ async function buildIcon(icon, outRoot) {
     for (const p of out) { if (x + p.c.width + PAD > SW) { x = PAD; y += rowH + PAD; rowH = 0; } regions.push({ name: p.name, x, y, w: p.c.width, h: p.c.height }); x += p.c.width + PAD; rowH = Math.max(rowH, p.c.height); }
     const sheet = document.createElement('canvas'); sheet.width = SW; sheet.height = y + rowH + PAD; const sg = sheet.getContext('2d'); out.forEach((p, i) => sg.drawImage(p.c, regions[i].x, regions[i].y));
     return { data: sheet.toDataURL('image/png'), W: sheet.width, H: sheet.height, regions };
-  }, { helpers: HELPERS, defs: pieces.filter(p => p.draw).map(p => ({ name: p.name, w: p.size[0], h: p.size[1], draw: p.draw.toString(), args: p.args })) });
+  }, { helpers: HELPERS + (icon.helpers ?? ''), defs: pieces.filter(p => p.draw).map(p => ({ name: p.name, w: p.size[0], h: p.size[1], draw: p.draw.toString(), args: p.args })) });
   await browser.close();
   const dir = path.join(outRoot, icon.name); fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, icon.name + '.png'), Buffer.from(art.data.split(',')[1], 'base64'));

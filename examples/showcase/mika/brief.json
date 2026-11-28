@@ -3,8 +3,8 @@
   "title": "Mika",
   "kind": "Character",
   "principles": "character",
-  "subject": "An original anime girl cut at the waist, the portrait a mobile game shows in dialogue and menus: twin tails, sailor collar, a face rig with lids, brows and mouth shapes, and a right arm that can wave.",
-  "intent": "A dialogue portrait that is never frozen. She breathes and blinks, reacts with a short lead-in clip and a loop for each emotion, waves, and goes back to idle; the hair always arrives after the head that moves it.",
+  "subject": "An original anime girl cut at the waist, the portrait a game shows in dialogue and menus: twin tails, sailor uniform, a face rig with lids, brows, blush and mouth shapes, a face bone for small head turns, and two arms with three hand shapes.",
+  "intent": "A dialogue portrait that is never frozen and reads cute at a glance. She breathes, sways and blinks, the eyes lead and the head follows, and every reaction uses the body: shoulders, arms, a tilt of the head; the hair always arrives after the head that moves it.",
   "display": {
     "width": 320,
     "pixelsPerUnit": 0.8
@@ -12,47 +12,49 @@
   "teaches": [
     "overlap and follow-through",
     "secondary action",
+    "anticipation",
     "moving holds",
-    "no twinning"
+    "no twinning",
+    "eyes lead the head"
   ],
   "preview": {
     "clip": "wave",
     "time": 0.5667,
     "viewport": {
-      "x": -330,
-      "y": -300,
-      "width": 640,
-      "height": 480
+      "x": -300,
+      "y": -330,
+      "width": 600,
+      "height": 450
     }
   },
   "clips": [
     {
       "name": "idle",
-      "seconds": 2.4,
+      "seconds": 4,
       "loop": true,
       "track": 0,
-      "does": "breath with a short top hold, a blink, the head drifts and the tails, locks and strand trail it"
+      "does": "breath, a slow sway, the head drifting on its own period; the eyes glance aside and the face follows them, a blink and a double blink; tails, locks and the ahoge trail behind"
     },
     {
       "name": "happy_in",
       "seconds": 0.6,
       "loop": false,
       "track": 0,
-      "does": "a blink and a dip, then a snap up past the pose into a smile; the tails follow two and three frames late"
+      "does": "a blink and a dip, then a snap up past the pose into an eye smile and a head tilt, the arms open a little; the tails follow late"
     },
     {
       "name": "happy",
       "seconds": 2.4,
       "loop": true,
       "track": 0,
-      "does": "a light bounce with a held beat, the head rocks out of step, the tails swing behind"
+      "does": "a light bounce with a held beat, the head rocks out of step, a heart floats up, the tails swing behind"
     },
     {
       "name": "surprised_in",
       "seconds": 0.4,
       "loop": false,
       "track": 0,
-      "does": "a startled blink and a dip, then up with wide eyes, small pupils, raised brows and an open mouth"
+      "does": "a startled blink and a dip, then up with wide eyes, small pupils, raised brows, an open mouth and the shoulders drawn in"
     },
     {
       "name": "surprised",
@@ -66,7 +68,7 @@
       "seconds": 1.2,
       "loop": false,
       "track": 0,
-      "does": "a small backswing, the elbow swings out to the side with an overshoot, the forearm upright beside her face, three waves with the hand flapping late, and down"
+      "does": "a small backswing, the arm swings up with an overshoot, the open hand waves three times flapping late, the head tilts toward it with an eye smile, and down"
     },
     {
       "name": "to_idle",
@@ -74,6 +76,62 @@
       "loop": false,
       "track": 0,
       "does": "a blink covers the change, everything settles back to the rest pose"
+    },
+    {
+      "name": "tilt",
+      "seconds": 1.6,
+      "loop": false,
+      "track": 0,
+      "does": "\"huh?\": the eyes look up first, the head tilts after them with a small overshoot, one brow rises, a question mark pops, the ahoge boings; back to rest"
+    },
+    {
+      "name": "nod",
+      "seconds": 1.2,
+      "loop": false,
+      "track": 0,
+      "does": "two quick nods with an eye smile, the face dipping further than the outline, the ahoge and tails bouncing late"
+    },
+    {
+      "name": "shy",
+      "seconds": 2.4,
+      "loop": false,
+      "track": 0,
+      "does": "she looks away and down, the shoulders rise and the arms draw in, the blush deepens, a sweat drop, a wavy mouth, a peek back, then rest"
+    },
+    {
+      "name": "giggle",
+      "seconds": 1.6,
+      "loop": false,
+      "track": 0,
+      "does": "eyes closed in a smile, quick small shoulder bounces, the mouth between a cat smile and a laugh, a note floats up; the tails shake late"
+    },
+    {
+      "name": "cheer",
+      "seconds": 1.6,
+      "loop": false,
+      "track": 0,
+      "does": "\"yay!\": a dip, both fists shoot up with an overshoot (the left a frame late), two bounces with an eye smile and a laugh, sparkles, and back down"
+    },
+    {
+      "name": "look_around",
+      "seconds": 2.6,
+      "loop": false,
+      "track": 0,
+      "does": "a 2.5D layered look: the eyes lead to one side, the head turns after them with every layer at its own depth (nose, face, fringe, locks, back hair), a blink covers the swing to the other side, a held look there, then back to rest"
+    },
+    {
+      "name": "talk",
+      "seconds": 2.4,
+      "loop": true,
+      "track": 0,
+      "does": "mouth shapes in an uneven rhythm, small head bobs, the brows lifting on the stressed words, a blink, a small hand gesture; loops at rest for a dialogue line"
+    },
+    {
+      "name": "pout",
+      "seconds": 2,
+      "loop": false,
+      "track": 0,
+      "does": "\"hmph!\": she turns her face away with closed eyes and the chin up, angry brows, a pout and an anger mark, the arms pulled in, then a sideways peek and back"
     }
   ]
 }

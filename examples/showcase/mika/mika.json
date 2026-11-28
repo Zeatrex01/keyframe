@@ -2,10 +2,10 @@
  "skeleton": {
   "hash": "mika",
   "spine": "4.2.43",
-  "x": -280,
-  "y": -460,
-  "width": 600,
-  "height": 650,
+  "x": -240,
+  "y": -436,
+  "width": 480,
+  "height": 600,
   "images": "",
   "audio": ""
  },
@@ -30,107 +30,104 @@
    "name": "head",
    "parent": "torso",
    "x": 0,
-   "y": 332,
-   "length": 180
+   "y": 356,
+   "length": 180,
+   "scaleY": 1.04,
+   "scaleX": 1.04
   },
   {
    "name": "hairBack",
    "parent": "head",
    "x": 0,
-   "y": 106,
+   "y": 90,
    "length": 100
   },
   {
    "name": "tailL1",
    "parent": "head",
-   "x": -92,
-   "y": 162,
+   "x": -88,
+   "y": 156,
    "length": 300
-  },
-  {
-   "name": "tailL2",
-   "parent": "tailL1",
-   "x": -86,
-   "y": -218,
-   "length": 180
   },
   {
    "name": "tailR1",
    "parent": "head",
-   "x": 92,
-   "y": 162,
+   "x": 88,
+   "y": 156,
    "length": 300
   },
   {
-   "name": "tailR2",
-   "parent": "tailR1",
-   "x": 86,
-   "y": -218,
-   "length": 180
+   "name": "armL",
+   "parent": "torso",
+   "x": -110,
+   "y": 296,
+   "rotation": -93.18,
+   "length": 108.17
   },
   {
    "name": "armR",
    "parent": "torso",
-   "x": 94,
-   "y": 275.33,
-   "rotation": -86.73,
-   "length": 186.97
-  },
-  {
-   "name": "forearmR",
-   "parent": "armR",
-   "x": 186.97,
-   "rotation": -6.71,
-   "length": 88.83
-  },
-  {
-   "name": "handR",
-   "parent": "forearmR",
-   "x": 88.83,
-   "length": 100
+   "x": 110,
+   "y": 296,
+   "rotation": -86.82,
+   "length": 108.17
   },
   {
    "name": "neck",
    "parent": "torso",
    "x": 0,
-   "y": 326
+   "y": 356
+  },
+  {
+   "name": "forearmL",
+   "parent": "armL",
+   "x": 108.17,
+   "y": 0,
+   "rotation": 2.22,
+   "length": 120.02
+  },
+  {
+   "name": "handL",
+   "parent": "forearmL",
+   "x": 120.02,
+   "y": 0,
+   "rotation": 0.95,
+   "length": 60
+  },
+  {
+   "name": "forearmR",
+   "parent": "armR",
+   "x": 108.17,
+   "y": 0,
+   "rotation": -2.22,
+   "length": 120.02
+  },
+  {
+   "name": "handR",
+   "parent": "forearmR",
+   "x": 120.02,
+   "y": 0,
+   "rotation": -0.95,
+   "length": 60
   },
   {
    "name": "ribbon",
    "parent": "torso",
    "x": 0,
-   "y": 168,
-   "length": 60
+   "y": 232,
+   "length": 50
   },
   {
-   "name": "tieL",
+   "name": "face",
    "parent": "head",
-   "x": -88,
-   "y": 164
-  },
-  {
-   "name": "tieR",
-   "parent": "head",
-   "x": 88,
-   "y": 164
-  },
-  {
-   "name": "blushL",
-   "parent": "head",
-   "x": -54,
-   "y": 36
-  },
-  {
-   "name": "blushR",
-   "parent": "head",
-   "x": 54,
-   "y": 36
+   "x": 0,
+   "y": 60
   },
   {
    "name": "eyeL",
-   "parent": "head",
-   "x": -47,
-   "y": 73
+   "parent": "face",
+   "x": -46,
+   "y": 6
   },
   {
    "name": "pupilL",
@@ -146,9 +143,9 @@
   },
   {
    "name": "eyeR",
-   "parent": "head",
-   "x": 47,
-   "y": 73
+   "parent": "face",
+   "x": 46,
+   "y": 6
   },
   {
    "name": "pupilR",
@@ -163,97 +160,140 @@
    "y": 0
   },
   {
+   "name": "blushL",
+   "parent": "face",
+   "x": -54,
+   "y": -32
+  },
+  {
+   "name": "blushR",
+   "parent": "face",
+   "x": 54,
+   "y": -32
+  },
+  {
+   "name": "nose",
+   "parent": "face",
+   "x": 0,
+   "y": -18
+  },
+  {
+   "name": "mouth",
+   "parent": "face",
+   "x": 0,
+   "y": -40
+  },
+  {
    "name": "earL",
    "parent": "head",
    "x": -84,
-   "y": 128,
-   "length": 110
+   "y": 124,
+   "length": 130
   },
   {
    "name": "earR",
    "parent": "head",
    "x": 84,
-   "y": 128,
-   "length": 110
+   "y": 124,
+   "length": 130
   },
   {
    "name": "fringe",
    "parent": "head",
    "x": 0,
-   "y": 164
+   "y": 160,
+   "length": 90
   },
   {
    "name": "browL",
-   "parent": "head",
+   "parent": "face",
    "x": -47,
-   "y": 112
+   "y": 52
   },
   {
    "name": "browR",
-   "parent": "head",
+   "parent": "face",
    "x": 47,
-   "y": 112
-  },
-  {
-   "name": "mouth",
-   "parent": "head",
-   "x": 0,
-   "y": 24
-  },
-  {
-   "name": "tearL",
-   "parent": "head",
-   "x": -53,
-   "y": 31
-  },
-  {
-   "name": "tearR",
-   "parent": "head",
-   "x": 53,
-   "y": 31
-  },
-  {
-   "name": "anger",
-   "parent": "head",
-   "x": 87,
-   "y": 133
-  },
-  {
-   "name": "heart",
-   "parent": "root",
-   "x": 77,
-   "y": 57
-  },
-  {
-   "name": "zzz",
-   "parent": "root",
-   "x": 87,
-   "y": 47
-  },
-  {
-   "name": "nose",
-   "parent": "head",
-   "x": 0,
-   "y": 46
+   "y": 52
   },
   {
    "name": "strand",
    "parent": "head",
-   "x": 2,
-   "y": 198,
+   "x": 0,
+   "y": 204,
    "length": 40
+  },
+  {
+   "name": "tieL",
+   "parent": "head",
+   "x": -88,
+   "y": 158
+  },
+  {
+   "name": "tieR",
+   "parent": "head",
+   "x": 88,
+   "y": 158
+  },
+  {
+   "name": "tearL",
+   "parent": "face",
+   "x": -54,
+   "y": -32
+  },
+  {
+   "name": "tearR",
+   "parent": "face",
+   "x": 54,
+   "y": -32
+  },
+  {
+   "name": "sweat",
+   "parent": "head",
+   "x": -84,
+   "y": 140
+  },
+  {
+   "name": "anger",
+   "parent": "head",
+   "x": 72,
+   "y": 174
+  },
+  {
+   "name": "heart",
+   "parent": "root",
+   "x": 118,
+   "y": 60
+  },
+  {
+   "name": "note",
+   "parent": "root",
+   "x": -122,
+   "y": 50
+  },
+  {
+   "name": "question",
+   "parent": "root",
+   "x": 118,
+   "y": 92
+  },
+  {
+   "name": "zzz",
+   "parent": "root",
+   "x": 112,
+   "y": 82
   },
   {
    "name": "sparkle1",
    "parent": "root",
-   "x": -86,
-   "y": 78
+   "x": -110,
+   "y": 70
   },
   {
    "name": "sparkle2",
    "parent": "root",
-   "x": 92,
-   "y": 34
+   "x": 124,
+   "y": 20
   },
   {
    "name": "badge",
@@ -274,19 +314,19 @@
    "attachment": "tailL1"
   },
   {
-   "name": "tailL2",
-   "bone": "tailL2",
-   "attachment": "tailL2"
-  },
-  {
    "name": "tailR1",
    "bone": "tailR1",
    "attachment": "tailR1"
   },
   {
-   "name": "tailR2",
-   "bone": "tailR2",
-   "attachment": "tailR2"
+   "name": "armL",
+   "bone": "armL",
+   "attachment": "armL"
+  },
+  {
+   "name": "armR",
+   "bone": "armR",
+   "attachment": "armR"
   },
   {
    "name": "torso",
@@ -294,9 +334,19 @@
    "attachment": "torso"
   },
   {
-   "name": "elbowR",
-   "bone": "forearmR",
-   "attachment": "elbowR"
+   "name": "neck",
+   "bone": "neck",
+   "attachment": "neck"
+  },
+  {
+   "name": "forearmL",
+   "bone": "forearmL",
+   "attachment": "forearmL"
+  },
+  {
+   "name": "handL",
+   "bone": "handL",
+   "attachment": "handL"
   },
   {
    "name": "forearmR",
@@ -305,17 +355,8 @@
   },
   {
    "name": "handR",
-   "bone": "handR"
-  },
-  {
-   "name": "armR",
-   "bone": "armR",
-   "attachment": "armR"
-  },
-  {
-   "name": "neck",
-   "bone": "neck",
-   "attachment": "neck"
+   "bone": "handR",
+   "attachment": "handR"
   },
   {
    "name": "ribbon",
@@ -326,28 +367,6 @@
    "name": "head",
    "bone": "head",
    "attachment": "head"
-  },
-  {
-   "name": "tieL",
-   "bone": "tieL",
-   "attachment": "tieL"
-  },
-  {
-   "name": "tieR",
-   "bone": "tieR",
-   "attachment": "tieR"
-  },
-  {
-   "name": "blushL",
-   "bone": "blushL",
-   "attachment": "blushL",
-   "color": "ffffff00"
-  },
-  {
-   "name": "blushR",
-   "bone": "blushR",
-   "attachment": "blushR",
-   "color": "ffffff00"
   },
   {
    "name": "eyeL",
@@ -388,6 +407,28 @@
    "bone": "lidR"
   },
   {
+   "name": "blushL",
+   "bone": "blushL",
+   "attachment": "blushL",
+   "color": "ffffff8c"
+  },
+  {
+   "name": "blushR",
+   "bone": "blushR",
+   "attachment": "blushR",
+   "color": "ffffff8c"
+  },
+  {
+   "name": "nose",
+   "bone": "nose",
+   "attachment": "nose"
+  },
+  {
+   "name": "mouth",
+   "bone": "mouth",
+   "attachment": "mouth_neutral"
+  },
+  {
    "name": "earL",
    "bone": "earL",
    "attachment": "earL"
@@ -413,9 +454,19 @@
    "attachment": "browR"
   },
   {
-   "name": "mouth",
-   "bone": "mouth",
-   "attachment": "mouth_neutral"
+   "name": "strand",
+   "bone": "strand",
+   "attachment": "strand"
+  },
+  {
+   "name": "tieL",
+   "bone": "tieL",
+   "attachment": "tieL"
+  },
+  {
+   "name": "tieR",
+   "bone": "tieR",
+   "attachment": "tieR"
   },
   {
    "name": "tearL",
@@ -427,6 +478,12 @@
    "name": "tearR",
    "bone": "tearR",
    "attachment": "tearR",
+   "color": "ffffff00"
+  },
+  {
+   "name": "sweat",
+   "bone": "sweat",
+   "attachment": "sweat",
    "color": "ffffff00"
   },
   {
@@ -442,20 +499,22 @@
    "color": "ffffff00"
   },
   {
+   "name": "note",
+   "bone": "note",
+   "attachment": "note",
+   "color": "ffffff00"
+  },
+  {
+   "name": "question",
+   "bone": "question",
+   "attachment": "question",
+   "color": "ffffff00"
+  },
+  {
    "name": "zzz",
    "bone": "zzz",
    "attachment": "zzz",
    "color": "ffffff00"
-  },
-  {
-   "name": "nose",
-   "bone": "nose",
-   "attachment": "nose"
-  },
-  {
-   "name": "strand",
-   "bone": "strand",
-   "attachment": "strand"
   },
   {
    "name": "sparkle1",
@@ -486,88 +545,250 @@
      "hairBack": {
       "x": 0,
       "y": 0,
-      "width": 204,
-      "height": 204
+      "width": 226,
+      "height": 230
      }
     },
     "tailL1": {
      "tailL1": {
-      "x": -56,
-      "y": -254,
-      "width": 180,
-      "height": 510
-     }
-    },
-    "tailL2": {
-     "tailL2": {
-      "x": 2,
-      "y": -90,
-      "width": 40,
-      "height": 190
+      "x": -62,
+      "y": -256,
+      "width": 190,
+      "height": 520
      }
     },
     "tailR1": {
      "tailR1": {
-      "x": 56,
-      "y": -254,
-      "width": 180,
-      "height": 510
+      "x": 62,
+      "y": -256,
+      "width": 190,
+      "height": 520
      }
     },
-    "tailR2": {
-     "tailR2": {
-      "x": -2,
-      "y": -90,
-      "width": 40,
-      "height": 190
+    "armL": {
+     "armL": {
+      "x": 54.08,
+      "y": 0,
+      "rotation": 90,
+      "width": 74,
+      "height": 131
+     }
+    },
+    "armR": {
+     "armR": {
+      "x": 54.08,
+      "y": 0,
+      "rotation": 90,
+      "width": 74,
+      "height": 131
      }
     },
     "torso": {
      "torso": {
       "x": 0,
-      "y": 168,
-      "width": 336,
-      "height": 336
+      "y": 170,
+      "width": 460,
+      "height": 340
      }
     },
     "neck": {
      "neck": {
       "x": 0,
       "y": 0,
-      "width": 30,
-      "height": 34
+      "width": 34,
+      "height": 42
+     }
+    },
+    "forearmL": {
+     "forearmL": {
+      "x": 62.01,
+      "y": 0,
+      "rotation": 90,
+      "width": 51,
+      "height": 128
+     }
+    },
+    "handL": {
+     "handL": {
+      "x": 34,
+      "y": 0,
+      "rotation": 90,
+      "width": 43,
+      "height": 68
+     },
+     "handL_open": {
+      "x": 34,
+      "y": 0,
+      "rotation": 90,
+      "width": 43,
+      "height": 68
+     },
+     "handL_fist": {
+      "x": 34,
+      "y": 0,
+      "rotation": 90,
+      "width": 43,
+      "height": 68
+     }
+    },
+    "forearmR": {
+     "forearmR": {
+      "x": 62.01,
+      "y": 0,
+      "rotation": 90,
+      "width": 51,
+      "height": 128
+     }
+    },
+    "handR": {
+     "handR": {
+      "x": 34,
+      "y": 0,
+      "rotation": 90,
+      "width": 43,
+      "height": 68
+     },
+     "handR_open": {
+      "x": 34,
+      "y": 0,
+      "rotation": 90,
+      "width": 43,
+      "height": 68
+     },
+     "handR_fist": {
+      "x": 34,
+      "y": 0,
+      "rotation": 90,
+      "width": 43,
+      "height": 68
      }
     },
     "ribbon": {
      "ribbon": {
       "x": 0,
-      "y": -20,
-      "width": 84,
-      "height": 68
+      "y": -14,
+      "width": 70,
+      "height": 64
      }
     },
     "head": {
      "head": {
       "x": 0,
-      "y": 96,
-      "width": 188,
-      "height": 200
+      "y": 94,
+      "width": 196,
+      "height": 206
      }
     },
-    "tieL": {
-     "tieL": {
+    "eyeL": {
+     "eyeL": {
       "x": 0,
       "y": 0,
-      "width": 30,
-      "height": 30
+      "width": 62,
+      "height": 72
      }
     },
-    "tieR": {
-     "tieR": {
+    "pupilL": {
+     "pupilL": {
       "x": 0,
       "y": 0,
-      "width": 30,
-      "height": 30
+      "width": 39,
+      "height": 54
+     }
+    },
+    "lashL": {
+     "lashL": {
+      "x": 0,
+      "y": 0,
+      "width": 76,
+      "height": 86
+     }
+    },
+    "lidL": {
+     "lid_half": {
+      "x": 0,
+      "y": 0,
+      "width": 76,
+      "height": 86
+     },
+     "lid_angry": {
+      "x": 0,
+      "y": 0,
+      "width": 76,
+      "height": 86
+     },
+     "lid_sad": {
+      "x": 0,
+      "y": 0,
+      "width": 76,
+      "height": 86
+     },
+     "lid_closed": {
+      "x": 0,
+      "y": 0,
+      "width": 76,
+      "height": 86
+     },
+     "lid_happy": {
+      "x": 0,
+      "y": 0,
+      "width": 76,
+      "height": 86
+     }
+    },
+    "eyeR": {
+     "eyeR": {
+      "x": 0,
+      "y": 0,
+      "width": 62,
+      "height": 72
+     }
+    },
+    "pupilR": {
+     "pupilR": {
+      "x": 0,
+      "y": 0,
+      "width": 39,
+      "height": 54
+     }
+    },
+    "lashR": {
+     "lashR": {
+      "x": 0,
+      "y": 0,
+      "width": 76,
+      "height": 86
+     }
+    },
+    "lidR": {
+     "lid_half": {
+      "x": 0,
+      "y": 0,
+      "width": 76,
+      "height": 86
+     },
+     "lid_angry": {
+      "x": 0,
+      "y": 0,
+      "width": 76,
+      "height": 86
+     },
+     "lid_sad": {
+      "x": 0,
+      "y": 0,
+      "width": 76,
+      "height": 86
+     },
+     "lid_closed": {
+      "x": 0,
+      "y": 0,
+      "width": 76,
+      "height": 86
+     },
+     "lid_happy": {
+      "x": 0,
+      "y": 0,
+      "width": 76,
+      "height": 86
      }
     },
     "blushL": {
@@ -575,7 +796,7 @@
       "x": 0,
       "y": 0,
       "width": 44,
-      "height": 26
+      "height": 24
      }
     },
     "blushR": {
@@ -583,126 +804,84 @@
       "x": 0,
       "y": 0,
       "width": 44,
-      "height": 26
+      "height": 24
      }
     },
-    "eyeL": {
-     "eyeL": {
+    "nose": {
+     "nose": {
       "x": 0,
       "y": 0,
-      "width": 58,
-      "height": 66
+      "width": 8,
+      "height": 8
      }
     },
-    "pupilL": {
-     "pupilL": {
+    "mouth": {
+     "mouth_neutral": {
       "x": 0,
       "y": 0,
-      "width": 40,
-      "height": 49
-     }
-    },
-    "lashL": {
-     "lashL": {
-      "x": 0,
-      "y": 0,
-      "width": 70,
-      "height": 78
-     }
-    },
-    "lidL": {
-     "lid_half": {
-      "x": 0,
-      "y": 0,
-      "width": 70,
-      "height": 78
+      "width": 60,
+      "height": 44
      },
-     "lid_angry": {
+     "mouth_smile": {
       "x": 0,
       "y": 0,
-      "width": 70,
-      "height": 78
+      "width": 60,
+      "height": 44
      },
-     "lid_sad": {
+     "mouth_laugh": {
       "x": 0,
       "y": 0,
-      "width": 70,
-      "height": 78
+      "width": 60,
+      "height": 44
      },
-     "lid_closed": {
+     "mouth_talk": {
       "x": 0,
       "y": 0,
-      "width": 70,
-      "height": 78
+      "width": 60,
+      "height": 44
      },
-     "lid_happy": {
+     "mouth_o": {
       "x": 0,
       "y": 0,
-      "width": 70,
-      "height": 78
-     }
-    },
-    "eyeR": {
-     "eyeR": {
-      "x": 0,
-      "y": 0,
-      "width": 58,
-      "height": 66
-     }
-    },
-    "pupilR": {
-     "pupilR": {
-      "x": 0,
-      "y": 0,
-      "width": 40,
-      "height": 49
-     }
-    },
-    "lashR": {
-     "lashR": {
-      "x": 0,
-      "y": 0,
-      "width": 70,
-      "height": 78
-     }
-    },
-    "lidR": {
-     "lid_half": {
-      "x": 0,
-      "y": 0,
-      "width": 70,
-      "height": 78
+      "width": 60,
+      "height": 44
      },
-     "lid_angry": {
+     "mouth_frown": {
       "x": 0,
       "y": 0,
-      "width": 70,
-      "height": 78
+      "width": 60,
+      "height": 44
      },
-     "lid_sad": {
+     "mouth_grr": {
       "x": 0,
       "y": 0,
-      "width": 70,
-      "height": 78
+      "width": 60,
+      "height": 44
      },
-     "lid_closed": {
+     "mouth_cat": {
       "x": 0,
       "y": 0,
-      "width": 70,
-      "height": 78
+      "width": 60,
+      "height": 44
      },
-     "lid_happy": {
+     "mouth_pout": {
       "x": 0,
       "y": 0,
-      "width": 70,
-      "height": 78
+      "width": 60,
+      "height": 44
+     },
+     "mouth_wavy": {
+      "x": 0,
+      "y": 0,
+      "width": 60,
+      "height": 44
      }
     },
     "earL": {
      "earL": {
       "x": -4,
       "y": -54,
-      "width": 34,
+      "width": 36,
       "height": 124
      }
     },
@@ -710,7 +889,7 @@
      "earR": {
       "x": 4,
       "y": -54,
-      "width": 34,
+      "width": 36,
       "height": 124
      }
     },
@@ -726,104 +905,104 @@
      "browL": {
       "x": 0,
       "y": 0,
-      "width": 38,
-      "height": 13
+      "width": 34,
+      "height": 11
      }
     },
     "browR": {
      "browR": {
       "x": 0,
       "y": 0,
-      "width": 38,
-      "height": 13
+      "width": 34,
+      "height": 11
      }
     },
-    "mouth": {
-     "mouth_neutral": {
+    "strand": {
+     "strand": {
+      "x": 6,
+      "y": 14,
+      "width": 30,
+      "height": 40
+     }
+    },
+    "tieL": {
+     "tieL": {
       "x": 0,
       "y": 0,
-      "width": 80,
-      "height": 58
-     },
-     "mouth_smile": {
+      "width": 32,
+      "height": 26
+     }
+    },
+    "tieR": {
+     "tieR": {
       "x": 0,
       "y": 0,
-      "width": 80,
-      "height": 58
-     },
-     "mouth_o": {
-      "x": 0,
-      "y": 0,
-      "width": 80,
-      "height": 58
-     },
-     "mouth_frown": {
-      "x": 0,
-      "y": 0,
-      "width": 80,
-      "height": 58
-     },
-     "mouth_grr": {
-      "x": 0,
-      "y": 0,
-      "width": 80,
-      "height": 58
+      "width": 32,
+      "height": 26
      }
     },
     "tearL": {
      "tearL": {
       "x": 0,
       "y": 0,
-      "width": 18,
-      "height": 26
+      "width": 12,
+      "height": 18
      }
     },
     "tearR": {
      "tearR": {
       "x": 0,
       "y": 0,
-      "width": 18,
-      "height": 26
+      "width": 12,
+      "height": 18
+     }
+    },
+    "sweat": {
+     "sweat": {
+      "x": 0,
+      "y": 0,
+      "width": 16,
+      "height": 24
      }
     },
     "anger": {
      "anger": {
       "x": 0,
       "y": 0,
-      "width": 46,
-      "height": 46
+      "width": 30,
+      "height": 30
      }
     },
     "heart": {
      "heart": {
       "x": 0,
       "y": 0,
-      "width": 44,
-      "height": 42
+      "width": 34,
+      "height": 32
+     }
+    },
+    "note": {
+     "note": {
+      "x": 0,
+      "y": 0,
+      "width": 28,
+      "height": 30
+     }
+    },
+    "question": {
+     "question": {
+      "x": 0,
+      "y": 0,
+      "width": 26,
+      "height": 34
      }
     },
     "zzz": {
      "zzz": {
       "x": 0,
       "y": 0,
-      "width": 34,
-      "height": 34
-     }
-    },
-    "nose": {
-     "nose": {
-      "x": 0,
-      "y": 0,
-      "width": 6,
-      "height": 6
-     }
-    },
-    "strand": {
-     "strand": {
-      "x": 6,
-      "y": 16,
-      "width": 36,
-      "height": 40
+      "width": 32,
+      "height": 32
      }
     },
     "sparkle1": {
@@ -848,41 +1027,6 @@
       "y": 0,
       "width": 60,
       "height": 60
-     }
-    },
-    "armR": {
-     "armR": {
-      "x": 80.73,
-      "y": 16.42,
-      "rotation": 86.73,
-      "width": 106,
-      "height": 220.67
-     }
-    },
-    "forearmR": {
-     "forearmR": {
-      "x": 41.64,
-      "y": 12.86,
-      "rotation": 93.44,
-      "width": 106,
-      "height": 92.67
-     }
-    },
-    "elbowR": {
-     "elbowR": {
-      "x": 0,
-      "y": 0,
-      "width": 32,
-      "height": 32
-     }
-    },
-    "handR": {
-     "handR": {
-      "x": 55,
-      "y": 0,
-      "rotation": -90,
-      "width": 44,
-      "height": 118
      }
     }
    }
