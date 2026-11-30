@@ -5,6 +5,15 @@ All notable changes to this project. The format follows
 
 ## Unreleased
 
+### Added
+
+- Limb weights: `paint_weights` takes `mode`. `hinge` keeps each link of a chain rigid and bends
+  only in a band at each joint, so an arm or a leg folds at the elbow or knee and the wrist and
+  ankle do not stretch like a rubber hose; `bisector` splits a two-bone limb that is already bent
+  in its setup pose on the plane that halves the joint angle. `hingeBlend` sets the band width and
+  `hingeProfile` its curve (`smoothstep` or `linear`); smoothing is off by default in these modes.
+  `distance`, the weighting so far, stays the default. Gate: `test/paint.test.js`.
+
 ## 0.0.5-beta - 2026-11-28
 
 Drawing styles (cel, paper, paint), a technique library, bold volume for the side figure, soft shapes; Mika redrawn.

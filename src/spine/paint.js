@@ -25,7 +25,11 @@ import { decodeVertices, encodeVertices, isWeighted, signature, MAX_GPU_INFLUENC
 import { deformAnimation } from './weight-repair.js';
 
 export const PAINT_MARKER = '_kfPaint';
+export const PAINT_MODES = Object.freeze(['distance', 'hinge', 'bisector']);
+export const HINGE_PROFILES = Object.freeze(['smoothstep', 'linear']);
 const round = (v, digits = 4) => Math.round(v * 10 ** digits) / 10 ** digits;
+const smoothstep = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+const linearstep = (a, b, v) => Math.min(1, Math.max(0, (v - a) / (b - a)));
 
 /** The attachment a request names, by skin, slot and attachment; ambiguity is refused. */
 export function findAttachment(sk, { skin, slot, attachment }) {
@@ -83,17 +87,96 @@ function segmentDistance(p, s) {
   return Math.hypot(p.x - (s.x + t * dx), p.y - (s.y + t * dy));
 }
 
+function projectSegment(p, s) {
+  const dx = s.tx - s.x, dy = s.ty - s.y, len2 = dx * dx + dy * dy;
+  const t = ((p.x - s.x) * dx + (p.y - s.y) * dy) / len2;
+  const c = Math.max(0, Math.min(1, t));
+  return { t, c, d: Math.hypot(p.x - (s.x + c * dx), p.y - (s.y + c * dy)) };
+}
+
+// Non-degenerate chain segments for hinge/bisector modes: zero-length interior bones point to the next bone.
+function chainSegments(segments) {
+  const out = segments.map((s, k) => {
+    const len = Math.hypot(s.tx - s.x, s.ty - s.y);
+    if (len > 1e-3) return { x: s.x, y: s.y, tx: s.tx, ty: s.ty, len };
+    if (k + 1 < segments.length) {
+      const n = segments[k + 1], nlen = Math.hypot(n.x - s.x, n.y - s.y);
+      if (nlen > 1e-3) return { x: s.x, y: s.y, tx: n.x, ty: n.y, len: nlen };
+    }
+    return { x: s.x, y: s.y, tx: s.tx, ty: s.ty, len };
+  });
+  return out.every(s => s.len > 1e-3) ? out : null;
+}
+
+// Continuous arc-coordinate hinge weights: rigid proximal/distal links with a smooth band at each joint.
+function hingeWeights(world, chain, hingeBlend, hingeProfile) {
+  const ramp = hingeProfile === 'linear' ? linearstep : smoothstep;
+  if (chain.length === 2) {
+    const [s0, s1] = chain;
+    const band = Math.max(1, Math.min(s0.len, s1.len) * 0.08);
+    const half = Math.max(0.5, hingeBlend * Math.min(s0.len, s1.len));
+    return world.map(p => {
+      const u = projectSegment(p, s0), l = projectSegment(p, s1);
+      const ownLower = smoothstep(-band, band, u.d - l.d);
+      const arc = Math.min(1, u.t) * s0.len * (1 - ownLower) + (s0.len + Math.max(0, l.t) * s1.len) * ownLower;
+      const distal = ramp(s0.len - half, s0.len + half, arc);
+      return [1 - distal, distal];
+    });
+  }
+  const cum = [0];
+  for (let k = 0; k < chain.length - 1; k++) cum.push(cum[k] + chain[k].len);
+  const band = Math.max(1, Math.min(...chain.map(s => s.len)) * 0.08);
+  const halves = chain.slice(1).map((s, j) => Math.max(0.5, hingeBlend * Math.min(chain[j].len, s.len)));
+  return world.map(p => {
+    const proj = chain.map(s => projectSegment(p, s));
+    const minD = Math.min(...proj.map(q => q.d));
+    const rawOwn = proj.map(q => Math.exp(-(q.d - minD) / band));
+    const ownSum = rawOwn.reduce((a, b) => a + b, 0);
+    let arc = 0;
+    for (let k = 0; k < chain.length; k++) {
+      const localT = k === 0 ? Math.min(1, proj[k].t) : k === chain.length - 1 ? Math.max(0, proj[k].t) : proj[k].c;
+      arc += (rawOwn[k] / ownSum) * (cum[k] + localT * chain[k].len);
+    }
+    const steps = halves.map((half, j) => ramp(cum[j + 1] - half, cum[j + 1] + half, arc));
+    const w = chain.map((_, k) => (k === 0 ? 1 - steps[0] : k === chain.length - 1 ? steps[steps.length - 1] : Math.max(0, steps[k - 1] - steps[k])));
+    const sum = w.reduce((a, b) => a + b, 0);
+    return sum > 0 ? w.map(v => v / sum) : w.map((_, k) => (k === 0 ? 1 : 0));
+  });
+}
+
+// Bisector-plane hinge weights for a bent 2-bone limb: separates upper and lower links cleanly across a fold.
+function bisectorWeights(world, chain, hingeBlend, hingeProfile) {
+  const [s0, s1] = chain;
+  const bx = (s0.tx - s0.x) / s0.len + (s1.tx - s1.x) / s1.len;
+  const by = (s0.ty - s0.y) / s0.len + (s1.ty - s1.y) / s1.len;
+  const norm = Math.hypot(bx, by);
+  if (norm <= 1e-3) return hingeWeights(world, chain, hingeBlend, hingeProfile);
+  const ramp = hingeProfile === 'linear' ? linearstep : smoothstep;
+  const band = Math.max(0.5, hingeBlend * Math.min(s0.len, s1.len) * (norm / 2));
+  return world.map(p => {
+    const signed = ((p.x - s1.x) * bx + (p.y - s1.y) * by) / norm;
+    const distal = ramp(-band, band, signed);
+    return [1 - distal, distal];
+  });
+}
+
 /**
  * Paint one attachment. Returns the new attachment and a report; the skeleton is not touched.
  * @param {object} sk parsed skeleton
- * @param {object} request { skin?, slot, attachment, bones: string[], grid?: [cols, rows], falloff?, smooth?, maxInfluences? }
+ * @param {object} request { skin?, slot, attachment, bones: string[], grid?: [cols, rows], mode?, hingeBlend?, hingeProfile?, falloff?, smooth?, maxInfluences? }
  * @param {{ setupBones: Array }} options the bones of poseSetup(data), in the skeleton's order
  */
 export function paintWeights(sk, request, { setupBones }) {
-  const { bones: names, grid, falloff = 2.5, smooth = 3, maxInfluences = 3 } = request ?? {};
+  const { bones: names, grid, mode = 'distance', hingeBlend = 0.25, hingeProfile = 'smoothstep', falloff = 2.5, maxInfluences = 3 } = request ?? {};
+  const smooth = request?.smooth ?? (mode === 'distance' ? 3 : 0);
   if (!Array.isArray(names) || !names.length) throw new StudioError('bad-argument', '`bones` lists the bones the mesh bends with (at least one), usually a chain from the root of the part to its tip.');
+  if (!PAINT_MODES.includes(mode)) throw new StudioError('bad-argument', `mode must be one of ${PAINT_MODES.join(', ')}; default "distance".`);
+  if (mode === 'hinge' && names.length < 2) throw new StudioError('bad-argument', 'mode "hinge" requires at least 2 bones in `bones`.');
+  if (mode === 'bisector' && names.length !== 2) throw new StudioError('bad-argument', 'mode "bisector" requires exactly 2 bones in `bones` (upper and lower limb).');
+  if (!(hingeBlend >= 0.05 && hingeBlend <= 0.8)) throw new StudioError('bad-argument', 'hingeBlend is 0.05 (tight crease) to 0.8 (wide bend); default 0.25.');
+  if (!HINGE_PROFILES.includes(hingeProfile)) throw new StudioError('bad-argument', `hingeProfile must be one of ${HINGE_PROFILES.join(', ')}; default "smoothstep".`);
   if (!(falloff >= 0.5 && falloff <= 8)) throw new StudioError('bad-argument', 'falloff is 0.5 (soft, wide blend) to 8 (sharp, short blend); default 2.5.');
-  if (!(Number.isInteger(smooth) && smooth >= 0 && smooth <= 20)) throw new StudioError('bad-argument', 'smooth is a number of passes, 0 to 20; default 3.');
+  if (!(Number.isInteger(smooth) && smooth >= 0 && smooth <= 20)) throw new StudioError('bad-argument', 'smooth is a number of passes, 0 to 20; default 3 (0 for hinge/bisector).');
   if (!(Number.isInteger(maxInfluences) && maxInfluences >= 1 && maxInfluences <= MAX_GPU_INFLUENCES)) throw new StudioError('bad-argument', `maxInfluences is 1 to ${MAX_GPU_INFLUENCES} (what mobile GPUs skin); default 3.`);
   const boneIndex = new Map(sk.bones.map((b, i) => [b.name, i]));
   const chosen = names.map(name => { if (!boneIndex.has(name)) throw new StudioError('unknown-bone', `No bone named "${name}".`, { bone: name }); return boneIndex.get(name); });
@@ -132,12 +215,21 @@ export function paintWeights(sk, request, { setupBones }) {
     mesh = structuredClone(target.value);
   }
 
-  // 3. raw weights from the distance to each bone's segment
+  // 3. raw weights: inverse distance to each bone segment, or analytical hinge/bisector band
   const segments = chosen.map(i => { const b = setupBones[i], len = sk.bones[i].length ?? 0; return { x: b.worldX, y: b.worldY, tx: b.worldX + b.matrix.a * len, ty: b.worldY + b.matrix.c * len, len }; });
-  const lengths = segments.map(s => s.len).filter(l => l > 0);
-  const span = Math.max(...world.map(p => p.x)) - Math.min(...world.map(p => p.x)) + Math.max(...world.map(p => p.y)) - Math.min(...world.map(p => p.y));
-  const soft = Math.max(1, 0.15 * (lengths.length ? lengths.reduce((a, b) => a + b, 0) / lengths.length : span / 4));
-  let weights = world.map(p => { const raw = segments.map(s => 1 / (segmentDistance(p, s) + soft) ** falloff), sum = raw.reduce((a, b) => a + b, 0); return raw.map(w => w / sum); });
+  let weights;
+  if (mode === 'distance') {
+    const lengths = segments.map(s => s.len).filter(l => l > 0);
+    const span = Math.max(...world.map(p => p.x)) - Math.min(...world.map(p => p.x)) + Math.max(...world.map(p => p.y)) - Math.min(...world.map(p => p.y));
+    const soft = Math.max(1, 0.15 * (lengths.length ? lengths.reduce((a, b) => a + b, 0) / lengths.length : span / 4));
+    weights = world.map(p => { const raw = segments.map(s => 1 / (segmentDistance(p, s) + soft) ** falloff), sum = raw.reduce((a, b) => a + b, 0); return raw.map(w => w / sum); });
+  } else {
+    const chain = chainSegments(segments);
+    if (!chain) throw new StudioError('bad-argument', `mode "${mode}" needs non-zero bone lengths along the chain (set bone length or use mode "distance").`, where);
+    weights = mode === 'bisector'
+      ? bisectorWeights(world, chain, hingeBlend, hingeProfile)
+      : hingeWeights(world, chain, hingeBlend, hingeProfile);
+  }
 
   // 4. smoothing over the mesh's own edges
   const neighbours = world.map(() => new Set());
@@ -180,7 +272,9 @@ export function paintWeights(sk, request, { setupBones }) {
       blendedVertices: blended,
       maxInfluences: Math.max(...influences.map(l => l.length)),
       setupDrift: round(drift, 5),
-      settings: { falloff, smooth, maxInfluences },
+      settings: mode === 'distance'
+        ? { mode, falloff, smooth, maxInfluences }
+        : { mode, hingeBlend, hingeProfile, smooth, maxInfluences },
       ...(owner.some(o => o.share === 0) ? { note: `Some listed bones carry nothing (${owner.filter(o => o.share === 0).map(o => o.bone).join(', ')}): they are far from every vertex. Check the bones sit inside the art.` } : {}),
     },
   };

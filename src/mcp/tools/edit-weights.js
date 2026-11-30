@@ -4,7 +4,7 @@ import { projectOf } from '../project.js';
 import { writeTransform } from '../../deliver/transform.js';
 import { repairWeights, applyRepair, OPERATIONS } from '../../spine/weight-repair.js';
 import { weightReport } from '../../spine/weights.js';
-import { paintWeights, applyPaint } from '../../spine/paint.js';
+import { paintWeights, applyPaint, PAINT_MODES, HINGE_PROFILES } from '../../spine/paint.js';
 import { parseSkeleton, poseSetup } from '../../runtime/index.js';
 
 export const editWeights = {
@@ -45,7 +45,7 @@ export const paintWeightsTool = {
   tier: 'core',
   writes: true,
   summary: 'Binds a mesh (or a flat image turned into a grid mesh) to a chain of bones with smooth weights, so the part bends instead of moving rigidly.',
-  description: 'Weight painting. Give the attachment (`slot`, `attachment`, and `skin` when the name exists in several skins) and `bones`: the bones it should bend with, usually a chain from the root of the part to its tip (a tail, an arm, a torso, a ribbon). A flat image (region) needs `grid: [columns, rows]` first: it becomes a mesh with the same picture and vertices that can bend; put more cells along the direction of the bend (for a horizontal ribbon [12, 2], for a hanging tail [2, 10]). Each vertex is weighted by its distance to every listed bone, then the weights are smoothed over the mesh so the bend spreads over a band. `falloff` 0.5 (soft, wide blend) to 8 (sharp, short blend), default 2.5; `smooth` passes, default 3; `maxInfluences` bones per vertex, 1 to 4, default 3. The setup pose does not move: every vertex keeps its place, measured and refused otherwise. The result reports which bone carries how much and how many vertices blend. Then animate the bones (write_animation; a chain bends well with follow requests) and look at it with see_animation. Refused: a mesh with deform keys (they would no longer match), linked meshes, bones that do not exist. The base is never written; a later write_animation carries the painted mesh over unless the owner changed that attachment in the base.',
+  description: 'Weight painting. Give the attachment (`slot`, `attachment`, and `skin` when the name exists in several skins) and `bones`: the bones it should bend with, usually a chain from the root of the part to its tip (a tail, an arm, a torso, a ribbon). A flat image (region) needs `grid: [columns, rows]` first: it becomes a mesh with the same picture and vertices that can bend; put more cells along the direction of the bend (for a horizontal ribbon [12, 2], for a hanging tail [2, 10]). `mode` chooses how weights are computed: "distance" (default, inverse distance + mesh smoothing, good for ribbons/tails), "hinge" (continuous arc-coordinate band at each joint so proximal/distal links stay rigid and wrists/ankles never rubber-stretch), or "bisector" (2-bone bisector plane for bent/folded limbs). For hinge/bisector, `hingeBlend` (0.05-0.8, default 0.25) sets the joint blend width as a fraction of the shorter adjacent bone, and `hingeProfile` is "smoothstep" (default) or "linear". For distance, `falloff` 0.5 (soft, wide blend) to 8 (sharp, short blend), default 2.5. `smooth` passes default to 3 for distance and 0 for hinge/bisector; `maxInfluences` bones per vertex, 1 to 4, default 3. The setup pose does not move: every vertex keeps its place, measured and refused otherwise. The result reports which bone carries how much and how many vertices blend. Then animate the bones (write_animation; a chain bends well with follow requests) and look at it with see_animation. Refused: a mesh with deform keys (they would no longer match), linked meshes, bones that do not exist. The base is never written; a later write_animation carries the painted mesh over unless the owner changed that attachment in the base.',
   inputSchema: {
     type: 'object', required: ['slot', 'attachment', 'bones'], additionalProperties: false,
     properties: {
@@ -56,8 +56,11 @@ export const paintWeightsTool = {
       attachment: { type: 'string', description: 'Attachment name (its key in the skin).' },
       bones: { type: 'array', items: { type: 'string' }, minItems: 1, short: 'bones it bends with', description: 'The bones the part bends with, usually a chain from its root to its tip.' },
       grid: { type: 'array', items: { type: 'integer', minimum: 1, maximum: 40 }, minItems: 2, maxItems: 2, short: '[columns, rows] for a flat image', description: 'For a region only: turn it into a grid mesh of [columns, rows] cells first.' },
-      falloff: { type: 'number', minimum: 0.5, maximum: 8, short: 'blend sharpness (default 2.5)', description: 'How sharply a bone\'s weight drops with distance: 0.5 soft and wide, 8 sharp and short.' },
-      smooth: { type: 'integer', minimum: 0, maximum: 20, short: 'smoothing passes (default 3)', description: 'Passes that even the weights over the mesh\'s edges.' },
+      mode: { type: 'string', enum: [...PAINT_MODES], short: 'weighting (default distance)', description: 'Weighting mode: "distance" (default), "hinge" (rigid links + smooth joint band for 2+ bones), or "bisector" (bent 2-bone limb).' },
+      hingeBlend: { type: 'number', minimum: 0.05, maximum: 0.8, short: 'joint band (default 0.25)', description: 'For hinge/bisector: joint blend half-width as a fraction of the shorter adjacent bone (0.05 to 0.8, default 0.25).' },
+      hingeProfile: { type: 'string', enum: [...HINGE_PROFILES], short: 'joint curve', description: 'For hinge/bisector: blend curve across the joint ("smoothstep" or "linear").' },
+      falloff: { type: 'number', minimum: 0.5, maximum: 8, short: 'blend sharpness (default 2.5)', description: 'For distance mode: how sharply a bone\'s weight drops with distance (0.5 soft and wide, 8 sharp and short).' },
+      smooth: { type: 'integer', minimum: 0, maximum: 20, short: 'smoothing passes (default 3, hinge 0)', description: 'Passes that even the weights over the mesh\'s edges (default 3 for distance, 0 for hinge/bisector).' },
       maxInfluences: { type: 'integer', minimum: 1, maximum: 4, short: 'bones per vertex (default 3)', description: 'Most bones one vertex follows; mobile GPUs skin up to 4.' },
     },
   },
