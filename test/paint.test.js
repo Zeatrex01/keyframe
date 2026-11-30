@@ -88,3 +88,109 @@ test('a later animation write keeps the painted mesh, and lets the base win when
   assert.equal(lost.skeleton.skins[0].attachments.ribbon.ribbon.type, undefined);
   assert.equal(lost.report.paintedMeshes.dropped[0].reason, 'base-changed');
 });
+
+// A 2-bone limb 120 long (upperArm 60 + forearm 60), e.g. a side-view arm or leg.
+const limbRig = (elbowSetupRotation = 0) => ({
+  skeleton: { spine: '4.2.43', hash: 'limb-test' },
+  bones: [
+    { name: 'root' },
+    { name: 'upperArm', parent: 'root', length: 60 },
+    { name: 'forearm', parent: 'upperArm', x: 60, rotation: elbowSetupRotation, length: 60 },
+  ],
+  slots: [{ name: 'arm', bone: 'upperArm', attachment: 'arm' }],
+  skins: [{ name: 'default', attachments: { arm: { arm: { x: 60, y: 0, width: 120, height: 20 } } } }],
+  animations: { flex: { bones: { forearm: { rotate: [{ value: 60 }] } } } },
+});
+
+test('hinge mode keeps proximal root and distal wrist rigid while blending smoothly across the elbow', async () => {
+  const sk = limbRig(), bones = await setup(sk);
+  const result = paintWeights(sk, { slot: 'arm', attachment: 'arm', bones: ['upperArm', 'forearm'], grid: [12, 2], mode: 'hinge', hingeBlend: 0.25 }, { setupBones: bones });
+  assert.ok(result.report.setupDrift < 1e-3);
+  assert.equal(result.report.settings.mode, 'hinge');
+  assert.equal(result.report.settings.smooth, 0);
+
+  const decoded = decodeVertices(result.attachment), g = gridFromRegion(sk.skins[0].attachments.arm.arm, 12, 2);
+  const idx = name => sk.bones.findIndex(b => b.name === name);
+  const at = x => g.points.findIndex(p => Math.abs(p.x - x) < 1e-6 && p.y === 10);
+
+  // Root (x=0) is 100% upperArm, wrist (x=120) is 100% forearm (zero proximal leak), elbow (x=60) blends 50/50.
+  assert.deepEqual(decoded.vertices[at(0)].influences.map(e => [e.bone, e.weight]), [[idx('upperArm'), 1]]);
+  assert.deepEqual(decoded.vertices[at(120)].influences.map(e => [e.bone, e.weight]), [[idx('forearm'), 1]]);
+  const elbow = decoded.vertices[at(60)].influences;
+  assert.equal(elbow.length, 2);
+  assert.ok(Math.abs(elbow[0].weight - 0.5) < 0.05 && Math.abs(elbow[1].weight - 0.5) < 0.05);
+
+  // Posed at 60 deg elbow flex: wrist edge length stays rigid (no rubber stretch).
+  const painted = applyPaint(sk, result);
+  assert.deepEqual(checkSkeleton(painted).filter(f => f.level === 'fatal'), []);
+  const mesh = painted.skins[0].attachments.arm.arm;
+  const rest = worldVertices(mesh, bones);
+  const [posed] = await sampleAnimation(await parseSkeleton(painted), 'flex', [0]);
+  const bent = worldVertices(mesh, posed.bones);
+  const w1 = at(110), w2 = at(120);
+  const before = Math.hypot(rest[w1].x - rest[w2].x, rest[w1].y - rest[w2].y);
+  const after = Math.hypot(bent[w1].x - bent[w2].x, bent[w1].y - bent[w2].y);
+  assert.ok(Math.abs(after / before - 1) < 0.01, `wrist edge stretched ${(after / before).toFixed(4)}x`);
+});
+
+test('hinge mode works on 3+ bone chains with linear profile', async () => {
+  const sk = rig(), bones = await setup(sk);
+  const result = paintWeights(sk, { slot: 'ribbon', attachment: 'ribbon', bones: ['b1', 'b2', 'b3'], grid: [15, 2], mode: 'hinge', hingeBlend: 0.2, hingeProfile: 'linear' }, { setupBones: bones });
+  assert.ok(result.report.setupDrift < 1e-3);
+  const decoded = decodeVertices(result.attachment), g = gridFromRegion(sk.skins[0].attachments.ribbon.ribbon, 15, 2);
+  const idx = name => sk.bones.findIndex(b => b.name === name);
+  const at = x => g.points.findIndex(p => Math.abs(p.x - x) < 1e-6 && p.y === 15);
+  assert.deepEqual(decoded.vertices[at(0)].influences.map(e => [e.bone, e.weight]), [[idx('b1'), 1]]);
+  assert.deepEqual(decoded.vertices[at(70)].influences.map(e => [e.bone, e.weight]), [[idx('b2'), 1]]);
+  assert.deepEqual(decoded.vertices[at(150)].influences.map(e => [e.bone, e.weight]), [[idx('b3'), 1]]);
+  assert.equal(decoded.vertices[at(50)].influences.length, 2);
+  assert.equal(decoded.vertices[at(100)].influences.length, 2);
+});
+
+test('bisector mode cleanly separates a pre-bent 2-bone limb across the joint plane', async () => {
+  const sk = limbRig(70), bones = await setup(sk);
+  const result = paintWeights(sk, { slot: 'arm', attachment: 'arm', bones: ['upperArm', 'forearm'], grid: [12, 2], mode: 'bisector', hingeBlend: 0.25 }, { setupBones: bones });
+  assert.ok(result.report.setupDrift < 1e-3);
+  assert.equal(result.report.settings.mode, 'bisector');
+  const decoded = decodeVertices(result.attachment), g = gridFromRegion(sk.skins[0].attachments.arm.arm, 12, 2);
+  const idx = name => sk.bones.findIndex(b => b.name === name);
+  const at = x => g.points.findIndex(p => Math.abs(p.x - x) < 1e-6 && p.y === 10);
+  assert.deepEqual(decoded.vertices[at(0)].influences.map(e => [e.bone, e.weight]), [[idx('upperArm'), 1]]);
+  assert.deepEqual(decoded.vertices[at(120)].influences.map(e => [e.bone, e.weight]), [[idx('forearm'), 1]]);
+  for (const v of decoded.vertices) assert.ok(Math.abs(v.influences.reduce((a, e) => a + e.weight, 0) - 1) < 1e-4);
+
+  // The split follows the plane that halves the elbow angle, worked out here from the setup pose:
+  // its normal is unit(upper arm) + unit(forearm), through the elbow; the band is hingeBlend x the shorter bone.
+  const upper = bones[idx('upperArm')], fore = bones[idx('forearm')];
+  const nx = upper.matrix.a + fore.matrix.a, ny = upper.matrix.c + fore.matrix.c, norm = Math.hypot(nx, ny);
+  const band = 0.25 * 60 * (norm / 2);
+  const smooth = t => t * t * (3 - 2 * t);
+  let below = 0, above = 0, across = 0;
+  g.points.forEach((p, i) => {
+    const signed = ((p.x - fore.worldX) * nx + (p.y - fore.worldY) * ny) / norm;
+    const expected = smooth(Math.min(1, Math.max(0, (signed + band) / (2 * band))));
+    const got = decoded.vertices[i].influences.find(e => e.bone === idx('forearm'))?.weight ?? 0;
+    assert.ok(Math.abs(got - expected) < 2e-3, `vertex ${i} at (${p.x}, ${p.y}): forearm ${got}, the bisector gives ${expected.toFixed(4)}`);
+    if (signed < -band) below++; else if (signed > band) above++; else across++;
+  });
+  assert.ok(below && above && across, 'the grid has vertices on both sides of the joint band and inside it');
+
+  // The painted limb passes the runtime check, its flex animation included.
+  const painted = applyPaint(sk, result);
+  assert.deepEqual(checkSkeleton(painted).filter(f => f.level === 'fatal'), []);
+});
+
+test('hinge and bisector modes refuse invalid options and zero-length terminal bones', async () => {
+  const sk = rig(), bones = await setup(sk);
+  const refuses = (request, pattern) => assert.throws(() => paintWeights(sk, { slot: 'ribbon', attachment: 'ribbon', grid: [4, 2], ...request }, { setupBones: bones }), e => isStudioError(e) && pattern.test(e.message), JSON.stringify(request));
+  refuses({ bones: ['b1', 'b2'], mode: 'bogus' }, /mode must be one of/);
+  refuses({ bones: ['b1'], mode: 'hinge' }, /at least 2 bones/);
+  refuses({ bones: ['b1', 'b2', 'b3'], mode: 'bisector' }, /exactly 2 bones/);
+  refuses({ bones: ['b1', 'b2'], mode: 'hinge', hingeBlend: 0.01 }, /hingeBlend/);
+  refuses({ bones: ['b1', 'b2'], mode: 'hinge', hingeProfile: 'cubic' }, /hingeProfile/);
+
+  const zeroTip = limbRig();
+  zeroTip.bones[2].length = 0;
+  const zeroBones = await setup(zeroTip);
+  assert.throws(() => paintWeights(zeroTip, { slot: 'arm', attachment: 'arm', bones: ['upperArm', 'forearm'], grid: [4, 2], mode: 'hinge' }, { setupBones: zeroBones }), e => isStudioError(e) && /non-zero bone lengths/.test(e.message));
+});

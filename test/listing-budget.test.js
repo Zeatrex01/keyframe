@@ -29,7 +29,9 @@ import { compactSchema } from '../src/mcp/describe.js';
 // project, the library and the owner's asset folders; usage and changes), one-word hints.
 // 2026-11-28: raised to 32,560 for the drawing-technique library on style_guide (`techniques`,
 // `technique`, `learn`): three two-word hints, the cards themselves behind the call.
-const BUDGET_BYTES = 32560;
+// 2026-11-30: raised to 32,800 for paint_weights' limb modes (`mode`, `hingeBlend`, `hingeProfile`):
+// two enums and a number with short hints, the rules in the description.
+const BUDGET_BYTES = 32800;
 const SUMMARY_MAX = 220;      // one or two sentences
 
 test('the compact listing of the real tool set stays under budget', async () => {
