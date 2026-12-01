@@ -24,8 +24,9 @@ import { finding } from '../spine/findings.js';
 import { StudioError } from '../shared/errors.js';
 import { principleFindings } from './principle-checks.js';
 import { conventionFindings } from './conventions.js';
-import { actionFindings, footSlides } from './actions.js';
+import { actionFindings, footSlides, actionOf } from './actions.js';
 import { jointSeparations } from './joints.js';
+import { backwardKnees, reversedFeet, toesUp } from './anatomy.js';
 
 const round3 = v => Math.round(v * 1000) / 1000;
 const isNumber = v => typeof v === 'number' && Number.isFinite(v);
@@ -411,6 +412,27 @@ export function critiqueAnimation(sk, name, options = {}) {
         `${j.limb} comes apart from ${j.parent}: its joint leaves ${j.parent} by ${j.separation} units at ${j.time} s (the part is ${j.size} across).`,
         { limb: j.limb, parent: j.parent, bone: j.bone, separation: j.separation, time: j.time },
         `Turn ${j.bone} (rotate), do not move it (translate), and put its origin at the joint with ${j.parent}: a pivot in the middle of a limb swings its end off the body. If the joint moves on purpose (a stretch), keep it under 15% of the part.`);
+    }
+    // Legs a body could not have (src/understand/anatomy.js). Forward is where the toes point in the
+    // setup pose, so a rig whose setup pose itself is wrong is measured against itself.
+    const when = t => (t === null ? 'in the setup pose' : `at ${t} s`);
+    for (const k of backwardKnees(sk, name)) {
+      add('weak', 'knee-backwards', `${at}/bones/${k.knee}`,
+        `The knee at ${k.knee} bends the wrong way: the shin turns ${k.bend} degrees toward the toes' side of ${k.thigh} ${when(k.time)} (${k.frames} frame${k.frames === 1 ? '' : 's'} at 30 fps).`,
+        { foot: k.foot, knee: k.knee, thigh: k.thigh, bend: k.bend, time: k.time, frames: k.frames },
+        `A knee only bends back: turn ${k.knee} the other way (the foot goes behind the knee), or plant ${k.foot} and let the legs solve it. If the foot points the wrong way instead, turn the foot. Ignore this only for a leg built to bend that way (a bird, a dog's hind leg).`);
+    }
+    for (const f of reversedFeet(sk, name)) {
+      add('weak', 'foot-reversed', `${at}/bones/${f.foot}`,
+        `${f.foot} is turned around: its toes point ${f.past} degrees behind the line of the shin ${when(f.time)} (${f.frames} frame${f.frames === 1 ? '' : 's'} at 30 fps).`,
+        { foot: f.foot, past: f.past, time: f.time, frames: f.frames, toeFrom: f.toeFrom },
+        `Turn ${f.foot} back so its toes point the way they do in the setup pose: an ankle stops at the toes pointed straight down the shin. Where the toes point is read from the foot's art (toeFrom: ${f.toeFrom}).`);
+    }
+    for (const t of toesUp(sk, name, { locomotion: actionOf(name, options.action) === 'locomotion' })) {
+      add('weak', 'foot-toe-up', `${at}/bones/${t.foot}`,
+        `${t.foot} stands on its heel: on the ground with its toes ${t.angle} degrees above the flat foot from ${t.from} s to ${t.to} s.`,
+        { foot: t.foot, angle: t.angle, from: t.from, to: t.to },
+        `Put ${t.foot} flat (its setup angle) or on the ball of the foot (toes down) while it carries weight; a heel strike lasts a frame or two, then the foot rolls flat.`);
     }
   }
 

@@ -22,6 +22,11 @@ All notable changes to this project. The format follows
   in its setup pose on the plane that halves the joint angle. `hingeBlend` sets the band width and
   `hingeProfile` its curve (`smoothstep` or `linear`); smoothing is off by default in these modes.
   `distance`, the weighting so far, stays the default. Gate: `test/paint.test.js`.
+- Leg anatomy in `critique_animation`: `knee-backwards` (the shin turns toward the toes' side of
+  the thigh), `foot-reversed` (the toes point behind the line of the shin) and `foot-toe-up` (a foot
+  on the ground standing on its heel for longer than a heel strike). Forward is where the toes point
+  in the setup pose, read from the foot's art; a mirrored skeleton is measured in its own space.
+  No new tool. Logic in `src/understand/anatomy.js`, gate `test/anatomy.test.js`.
 
 ### Fixed
 
