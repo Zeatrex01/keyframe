@@ -58,6 +58,7 @@ const SPECIFIC = {
   'setup-moved': 'The owner changed the base: the base wins. Read it again (read_rig) and write the clip onto the new version.',
   'ambiguous-skeleton': 'Several skeletons are in the folder: pass `file` (scan_project lists them).',
   'no-skeleton': 'There is no skeleton in this folder yet: export the rig as Spine 4.2 JSON (or a Keyframe file) into it, then call start_here.',
+  'not-a-chain': 'List one limb\'s bones on one parent line (read_rig shows the parents), e.g. upper arm, forearm, hand; or use mode "distance" for bones that are not one chain.',
   'attachment-ambiguous': 'The attachment name exists in several skins: pass `skin` (read_rig lists the skins).',
   'missing-bone-world': 'A bone has no world transform in the setup pose: check_skeleton names it; check the rig in Spine.',
   'internal-error': 'This is a studio bug, not your input: report the message to the owner and try another way.',

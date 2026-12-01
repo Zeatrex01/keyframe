@@ -94,18 +94,42 @@ function projectSegment(p, s) {
   return { t, c, d: Math.hypot(p.x - (s.x + c * dx), p.y - (s.y + c * dy)) };
 }
 
-// Non-degenerate chain segments for hinge/bisector modes: zero-length interior bones point to the next bone.
-function chainSegments(segments) {
+// Non-degenerate chain segments for hinge/bisector modes: a zero-length interior bone points to the
+// next bone; a zero-length tip bone (a hand or foot set by click) reaches along its own direction to the
+// farthest vertex in front of it, so the last joint still gets its band.
+function chainSegments(segments, world) {
   const out = segments.map((s, k) => {
     const len = Math.hypot(s.tx - s.x, s.ty - s.y);
     if (len > 1e-3) return { x: s.x, y: s.y, tx: s.tx, ty: s.ty, len };
     if (k + 1 < segments.length) {
       const n = segments[k + 1], nlen = Math.hypot(n.x - s.x, n.y - s.y);
       if (nlen > 1e-3) return { x: s.x, y: s.y, tx: n.x, ty: n.y, len: nlen };
+      return { x: s.x, y: s.y, tx: s.tx, ty: s.ty, len };
+    }
+    const dl = Math.hypot(s.dx, s.dy);
+    if (dl > 1e-9) {
+      const ux = s.dx / dl, uy = s.dy / dl;
+      const reach = Math.max(...world.map(p => (p.x - s.x) * ux + (p.y - s.y) * uy));
+      if (reach > 1e-3) return { x: s.x, y: s.y, tx: s.x + ux * reach, ty: s.y + uy * reach, len: reach };
     }
     return { x: s.x, y: s.y, tx: s.tx, ty: s.ty, len };
   });
   return out.every(s => s.len > 1e-3) ? out : null;
+}
+
+// Hinge and bisector read `bones` as one chain from root to tip. Listed in another order, the same chain is
+// put root first; bones that are not on one parent line (siblings, two limbs) are refused, because the
+// arc along the chain would mean nothing.
+function chainOrder(sk, chosen, boneIndex) {
+  const parentOf = i => (sk.bones[i].parent == null ? -1 : boneIndex.get(sk.bones[i].parent) ?? -1);
+  const depth = i => { let d = 0; for (let p = parentOf(i); p >= 0; p = parentOf(p)) d++; return d; };
+  const isAncestor = (a, b) => { for (let p = parentOf(b); p >= 0; p = parentOf(p)) if (p === a) return true; return false; };
+  const order = chosen.map((i, k) => ({ i, k, d: depth(i) })).sort((a, b) => a.d - b.d).map(e => e.k);
+  for (let j = 1; j < order.length; j++) {
+    const a = chosen[order[j - 1]], b = chosen[order[j]];
+    if (!isAncestor(a, b)) return { order: null, broken: [sk.bones[a].name, sk.bones[b].name] };
+  }
+  return { order };
 }
 
 // Continuous arc-coordinate hinge weights: rigid proximal/distal links with a smooth band at each joint.
@@ -167,20 +191,29 @@ function bisectorWeights(world, chain, hingeBlend, hingeProfile) {
  * @param {{ setupBones: Array }} options the bones of poseSetup(data), in the skeleton's order
  */
 export function paintWeights(sk, request, { setupBones }) {
-  const { bones: names, grid, mode = 'distance', hingeBlend = 0.25, hingeProfile = 'smoothstep', falloff = 2.5, maxInfluences = 3 } = request ?? {};
+  const { bones: listed, grid, mode = 'distance', hingeBlend = 0.25, hingeProfile = 'smoothstep', falloff = 2.5, maxInfluences = 3 } = request ?? {};
   const smooth = request?.smooth ?? (mode === 'distance' ? 3 : 0);
-  if (!Array.isArray(names) || !names.length) throw new StudioError('bad-argument', '`bones` lists the bones the mesh bends with (at least one), usually a chain from the root of the part to its tip.');
+  if (!Array.isArray(listed) || !listed.length) throw new StudioError('bad-argument', '`bones` lists the bones the mesh bends with (at least one), usually a chain from the root of the part to its tip.');
   if (!PAINT_MODES.includes(mode)) throw new StudioError('bad-argument', `mode must be one of ${PAINT_MODES.join(', ')}; default "distance".`);
-  if (mode === 'hinge' && names.length < 2) throw new StudioError('bad-argument', 'mode "hinge" requires at least 2 bones in `bones`.');
-  if (mode === 'bisector' && names.length !== 2) throw new StudioError('bad-argument', 'mode "bisector" requires exactly 2 bones in `bones` (upper and lower limb).');
+  if (mode === 'hinge' && listed.length < 2) throw new StudioError('bad-argument', 'mode "hinge" requires at least 2 bones in `bones`.');
+  if (mode === 'bisector' && listed.length !== 2) throw new StudioError('bad-argument', 'mode "bisector" requires exactly 2 bones in `bones` (upper and lower limb).');
   if (!(hingeBlend >= 0.05 && hingeBlend <= 0.8)) throw new StudioError('bad-argument', 'hingeBlend is 0.05 (tight crease) to 0.8 (wide bend); default 0.25.');
   if (!HINGE_PROFILES.includes(hingeProfile)) throw new StudioError('bad-argument', `hingeProfile must be one of ${HINGE_PROFILES.join(', ')}; default "smoothstep".`);
   if (!(falloff >= 0.5 && falloff <= 8)) throw new StudioError('bad-argument', 'falloff is 0.5 (soft, wide blend) to 8 (sharp, short blend); default 2.5.');
   if (!(Number.isInteger(smooth) && smooth >= 0 && smooth <= 20)) throw new StudioError('bad-argument', 'smooth is a number of passes, 0 to 20; default 3 (0 for hinge/bisector).');
   if (!(Number.isInteger(maxInfluences) && maxInfluences >= 1 && maxInfluences <= MAX_GPU_INFLUENCES)) throw new StudioError('bad-argument', `maxInfluences is 1 to ${MAX_GPU_INFLUENCES} (what mobile GPUs skin); default 3.`);
   const boneIndex = new Map(sk.bones.map((b, i) => [b.name, i]));
-  const chosen = names.map(name => { if (!boneIndex.has(name)) throw new StudioError('unknown-bone', `No bone named "${name}".`, { bone: name }); return boneIndex.get(name); });
+  let names = listed;
+  let chosen = names.map(name => { if (!boneIndex.has(name)) throw new StudioError('unknown-bone', `No bone named "${name}".`, { bone: name }); return boneIndex.get(name); });
   if (new Set(chosen).size !== chosen.length) throw new StudioError('bad-argument', 'A bone is listed twice in `bones`.');
+  let reordered = false;
+  if (mode !== 'distance') {
+    const { order, broken } = chainOrder(sk, chosen, boneIndex);
+    if (!order) throw new StudioError('not-a-chain', `mode "${mode}" needs \`bones\` on one parent line from root to tip (an upper arm, its forearm, its hand); "${broken[0]}" is not an ancestor of "${broken[1]}". Use mode "distance" for bones that are not one chain.`, { bones: listed });
+    reordered = order.some((k, j) => k !== j);
+    chosen = order.map(k => chosen[k]);
+    names = order.map(k => names[k]);
+  }
   const sameRig = Array.isArray(setupBones) && setupBones.length === sk.bones.length && setupBones.every((b, i) => b?.name === sk.bones[i].name);
   if (!sameRig) throw new StudioError('bone-world-mismatch', 'setupBones must be the setup pose of this skeleton, bone for bone.');
 
@@ -216,7 +249,7 @@ export function paintWeights(sk, request, { setupBones }) {
   }
 
   // 3. raw weights: inverse distance to each bone segment, or analytical hinge/bisector band
-  const segments = chosen.map(i => { const b = setupBones[i], len = sk.bones[i].length ?? 0; return { x: b.worldX, y: b.worldY, tx: b.worldX + b.matrix.a * len, ty: b.worldY + b.matrix.c * len, len }; });
+  const segments = chosen.map(i => { const b = setupBones[i], len = sk.bones[i].length ?? 0; return { x: b.worldX, y: b.worldY, tx: b.worldX + b.matrix.a * len, ty: b.worldY + b.matrix.c * len, len, dx: b.matrix.a, dy: b.matrix.c }; });
   let weights;
   if (mode === 'distance') {
     const lengths = segments.map(s => s.len).filter(l => l > 0);
@@ -224,8 +257,8 @@ export function paintWeights(sk, request, { setupBones }) {
     const soft = Math.max(1, 0.15 * (lengths.length ? lengths.reduce((a, b) => a + b, 0) / lengths.length : span / 4));
     weights = world.map(p => { const raw = segments.map(s => 1 / (segmentDistance(p, s) + soft) ** falloff), sum = raw.reduce((a, b) => a + b, 0); return raw.map(w => w / sum); });
   } else {
-    const chain = chainSegments(segments);
-    if (!chain) throw new StudioError('bad-argument', `mode "${mode}" needs non-zero bone lengths along the chain (set bone length or use mode "distance").`, where);
+    const chain = chainSegments(segments, world);
+    if (!chain) throw new StudioError('bad-argument', `mode "${mode}" needs bones that point along the part: a zero-length bone with nothing after it and no art in front of it gives the chain no direction (set its length or use mode "distance").`, where);
     weights = mode === 'bisector'
       ? bisectorWeights(world, chain, hingeBlend, hingeProfile)
       : hingeWeights(world, chain, hingeBlend, hingeProfile);
@@ -275,6 +308,7 @@ export function paintWeights(sk, request, { setupBones }) {
       settings: mode === 'distance'
         ? { mode, falloff, smooth, maxInfluences }
         : { mode, hingeBlend, hingeProfile, smooth, maxInfluences },
+      ...(reordered ? { reordered: { listed, used: names, why: 'hinge and bisector read bones from root to tip' } } : {}),
       ...(owner.some(o => o.share === 0) ? { note: `Some listed bones carry nothing (${owner.filter(o => o.share === 0).map(o => o.bone).join(', ')}): they are far from every vertex. Check the bones sit inside the art.` } : {}),
     },
   };

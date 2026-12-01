@@ -189,8 +189,45 @@ test('hinge and bisector modes refuse invalid options and zero-length terminal b
   refuses({ bones: ['b1', 'b2'], mode: 'hinge', hingeBlend: 0.01 }, /hingeBlend/);
   refuses({ bones: ['b1', 'b2'], mode: 'hinge', hingeProfile: 'cubic' }, /hingeProfile/);
 
-  const zeroTip = limbRig();
-  zeroTip.bones[2].length = 0;
-  const zeroBones = await setup(zeroTip);
-  assert.throws(() => paintWeights(zeroTip, { slot: 'arm', attachment: 'arm', bones: ['upperArm', 'forearm'], grid: [4, 2], mode: 'hinge' }, { setupBones: zeroBones }), e => isStudioError(e) && /non-zero bone lengths/.test(e.message));
+  // a zero-length bone at the very tip with no art in front of it gives the chain no direction
+  const bare = limbRig();
+  bare.bones.push({ name: 'hand', parent: 'forearm', x: 60 });
+  const bareBones = await setup(bare);
+  assert.throws(() => paintWeights(bare, { slot: 'arm', attachment: 'arm', bones: ['upperArm', 'forearm', 'hand'], grid: [4, 2], mode: 'hinge' }, { setupBones: bareBones }), e => isStudioError(e) && /no art in front of it/.test(e.message));
+});
+
+test('hinge and bisector read the chain root first, whatever order the bones are listed in', async () => {
+  for (const [mode, rotation] of [['hinge', 0], ['bisector', 70]]) {
+    const sk = limbRig(rotation), bones = await setup(sk);
+    const paint = list => paintWeights(sk, { slot: 'arm', attachment: 'arm', bones: list, grid: [12, 2], mode }, { setupBones: bones });
+    const forward = paint(['upperArm', 'forearm']), backward = paint(['forearm', 'upperArm']);
+    assert.deepEqual(backward.attachment.vertices, forward.attachment.vertices, `${mode}: listing the tip first changed the weights`);
+    assert.deepEqual(backward.report.bones, forward.report.bones);
+    assert.deepEqual(backward.report.reordered.used, ['upperArm', 'forearm']);
+    assert.equal(forward.report.reordered, undefined);
+  }
+});
+
+test('hinge refuses bones that are not one parent line', async () => {
+  const sk = limbRig();
+  sk.bones.push({ name: 'otherArm', parent: 'root', length: 60 });
+  const bones = await setup(sk);
+  assert.throws(() => paintWeights(sk, { slot: 'arm', attachment: 'arm', bones: ['upperArm', 'otherArm'], grid: [4, 2], mode: 'hinge' }, { setupBones: bones }), e => isStudioError(e) && e.code === 'not-a-chain');
+  // distance mode keeps taking any set of bones
+  assert.ok(paintWeights(sk, { slot: 'arm', attachment: 'arm', bones: ['upperArm', 'otherArm'], grid: [4, 2] }, { setupBones: bones }).attachment);
+});
+
+test('a zero-length tip bone (a hand set by click) reaches to the end of the art and stays rigid', async () => {
+  const sk = limbRig();
+  sk.bones[2].length = 0;
+  const bones = await setup(sk);
+  const result = paintWeights(sk, { slot: 'arm', attachment: 'arm', bones: ['upperArm', 'forearm'], grid: [12, 2], mode: 'hinge' }, { setupBones: bones });
+  assert.ok(result.report.setupDrift < 1e-3);
+  const decoded = decodeVertices(result.attachment), g = gridFromRegion(sk.skins[0].attachments.arm.arm, 12, 2);
+  const idx = name => sk.bones.findIndex(b => b.name === name);
+  const at = x => g.points.findIndex(p => Math.abs(p.x - x) < 1e-6 && p.y === 10);
+  assert.deepEqual(decoded.vertices[at(0)].influences.map(e => [e.bone, e.weight]), [[idx('upperArm'), 1]]);
+  assert.deepEqual(decoded.vertices[at(120)].influences.map(e => [e.bone, e.weight]), [[idx('forearm'), 1]]);
+  const elbow = decoded.vertices[at(60)].influences;
+  assert.ok(Math.abs(elbow[0].weight - 0.5) < 0.05, 'the band sits on the elbow');
 });

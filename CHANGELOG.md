@@ -23,6 +23,13 @@ All notable changes to this project. The format follows
   `hingeProfile` its curve (`smoothstep` or `linear`); smoothing is off by default in these modes.
   `distance`, the weighting so far, stays the default. Gate: `test/paint.test.js`.
 
+### Fixed
+
+- Limb weights: `hinge` and `bisector` no longer give wrong weights when `bones` is listed tip first; the
+  chain is used root first and the report says so, and bones that are not one parent line are refused
+  (`not-a-chain`). A zero-length tip bone, such as a hand set by click, reaches to the end of the art
+  instead of being refused. Gate: `test/paint.test.js`.
+
 ## 0.0.5-beta - 2026-11-28
 
 Drawing styles (cel, paper, paint), a technique library, bold volume for the side figure, soft shapes; Mika redrawn.
