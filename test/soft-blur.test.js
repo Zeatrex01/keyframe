@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { renderShapes } from '../src/art/shapes.js';
 import { validateStyle, presetStyle } from '../src/art/style.js';
 import { rasterizeSvg, gaussianBlur } from '../src/engine/svg.js';
+import { safeTree } from '../src/render/svg-safe.js';
+import { drawingSvg, partSvg } from '../src/render/compose-svg.js';
 
 const style = validateStyle(presetStyle('clean'));
 const square = extra => ({ box: [100, 100], shapes: [{ rect: [30, 30, 40, 40], fill: '#ff0000', stroke: false, shade: false, ...extra }] });
@@ -43,4 +45,35 @@ test('gaussianBlur keeps the total amount of paint', () => {
   let a = 0; for (let i = 3; i < px.length; i += 4) a += px[i];
   assert.ok(Math.abs(a - 1) < 1e-3);
   assert.ok(px[(15 * w + 20) * 4 + 3] < 0.1);
+});
+
+test('a soft shape stays soft in the whole drawing and in a part on its own (the composed SVG keeps the blur)', () => {
+  const svg = renderShapes(square({ blur: 6 }), style).svg;
+  const doc = { name: 'haze', parts: [{ name: 'glow', svg, at: [50, 50], size: [100, 100] }, { name: 'box', svg: renderShapes(square({}), style).svg, at: [150, 50], size: [100, 100] }] };
+  const whole = drawingSvg(doc).svg;
+  assert.match(whole, /<filter id="glow-[\w.-]+"><feGaussianBlur stdDeviation="6"\/><\/filter>/);
+  assert.match(whole, /filter="url\(#glow-[\w.-]+\)"/);
+  const img = rasterizeSvg(whole);
+  assert.deepEqual(img.skipped, []);
+  assert.ok(alphaAt(img, 26, 50) > 40, 'the blurred part spills past its edge in the whole drawing');
+  assert.equal(alphaAt(img, 126, 50), 0, 'the sharp part next to it stays sharp');
+  const alone = rasterizeSvg(partSvg(doc.parts[0]));
+  assert.ok(alphaAt(alone, 26, 50) > 40, 'and in the part saved on its own');
+});
+
+test('only the one blur the rasterizer draws passes the safe subset; other filters are dropped whole', () => {
+  const tags = tree => tree.flatMap(n => [n.tag, ...tags(n.children)]);
+  const wrap = defs => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><defs>${defs}</defs><rect width="5" height="5" filter="url(#f)"/></svg>`;
+  const kept = safeTree(wrap('<filter id="f"><feGaussianBlur stdDeviation="2"/></filter>'), 'p').children;
+  assert.deepEqual(tags(kept), ['defs', 'filter', 'feGaussianBlur', 'rect']);
+  assert.equal(kept[0].children[0].attrs.id, 'p-f');
+  assert.equal(kept[0].children[0].children[0].attrs.stdDeviation, '2');
+  assert.equal(kept[1].attrs.filter, 'url(#p-f)');
+  for (const other of ['<filter id="f"><feOffset dx="1"/></filter>', '<filter id="f"><feGaussianBlur stdDeviation="1"/><feOffset dx="1"/></filter>',
+    '<filter id="f"><feImage href="x.png"/></filter>']) {
+    assert.deepEqual(tags(safeTree(wrap(other), 'p').children), ['defs', 'rect'], other);
+  }
+  // A filter that points outside the part is not a reference the page can follow.
+  const outside = safeTree('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="5" height="5" filter="url(x.svg#f)"/></svg>').children;
+  assert.equal(outside[0].attrs.filter, undefined);
 });

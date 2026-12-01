@@ -3,7 +3,8 @@
 // shapes themselves, not a picture of them.
 //
 // Only what the studio's rasterizer draws survives: shapes, groups, gradients and their
-// geometry and paint attributes, and clip paths. Everything else is dropped (scripts, event handlers, links,
+// geometry and paint attributes, clip paths, and the one filter it draws (a soft shape: a <filter>
+// holding a single <feGaussianBlur>, src/art/shapes.js `blur`). Everything else is dropped (scripts, event handlers, links,
 // images, foreignObject, external url() references), so the page can create the elements with
 // setAttribute and nothing in a part can run. Ids are prefixed per part, so two parts on one
 // board never share a gradient by accident. Pure and isomorphic.
@@ -13,12 +14,14 @@ import { parseXml } from '../engine/svg.js';
 const SHAPES = new Set(['path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon']);
 const CONTAINERS = new Set(['g', 'defs', 'clipPath']);
 const PAINT_SERVERS = new Set(['linearGradient', 'radialGradient', 'stop']);
-export const SAFE_TAGS = Object.freeze([...SHAPES, ...CONTAINERS, ...PAINT_SERVERS]);
+// The blur the rasterizer draws (src/engine/svg.js): a filter whose only primitive is one Gaussian blur.
+const FILTERS = new Set(['filter', 'feGaussianBlur']);
+export const SAFE_TAGS = Object.freeze([...SHAPES, ...CONTAINERS, ...PAINT_SERVERS, ...FILTERS]);
 
 const GEOMETRY = ['d', 'x', 'y', 'width', 'height', 'cx', 'cy', 'r', 'rx', 'ry', 'x1', 'y1', 'x2', 'y2', 'points', 'fx', 'fy', 'offset'];
 const PAINT = ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit', 'fill-opacity', 'stroke-opacity',
-  'opacity', 'fill-rule', 'clip-rule', 'clip-path', 'stop-color', 'stop-opacity', 'display', 'visibility'];
-const OTHER = ['transform', 'gradientUnits', 'gradientTransform', 'spreadMethod', 'clipPathUnits', 'id'];
+  'opacity', 'fill-rule', 'clip-rule', 'clip-path', 'filter', 'stop-color', 'stop-opacity', 'display', 'visibility'];
+const OTHER = ['transform', 'gradientUnits', 'gradientTransform', 'spreadMethod', 'clipPathUnits', 'filterUnits', 'stdDeviation', 'id'];
 export const SAFE_ATTRIBUTES = Object.freeze([...GEOMETRY, ...PAINT, ...OTHER]);
 const ALLOWED = new Set(SAFE_ATTRIBUTES);
 
@@ -71,7 +74,10 @@ export function safeTree(svg, prefix = '') {
   }
   const walk = node => {
     const tag = node.tag;
-    if (!SHAPES.has(tag) && !CONTAINERS.has(tag) && !PAINT_SERVERS.has(tag)) return null;
+    if (!SHAPES.has(tag) && !CONTAINERS.has(tag) && !PAINT_SERVERS.has(tag) && !FILTERS.has(tag)) return null;
+    // A filter is kept only as the one blur the rasterizer draws; any other filter is dropped whole.
+    if (tag === 'filter' && !(node.children.length === 1 && node.children[0].tag === 'feGaussianBlur')) return null;
+    if (tag === 'feGaussianBlur' && node.children.length) return null;
     /** @type {Record<string, string>} */
     const attrs = {};
     const merged = { ...node.attrs, ...styleAttributes(node.attrs.style) };

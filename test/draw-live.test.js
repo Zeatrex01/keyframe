@@ -33,7 +33,7 @@ test('a safe tree keeps shapes and paint and drops anything that could run or lo
   assert.ok(!all.includes('script') && !all.includes('foreignObject') && !all.includes('image') && !all.includes('a'));
   const pairs = tree.children.flatMap(attrs);
   for (const [k, v] of pairs) {
-    assert.ok(!/^on/i.test(k) && k !== 'href' && k !== 'style' && k !== 'filter', k);
+    assert.ok(!/^on/i.test(k) && k !== 'href' && k !== 'style', k);
     assert.ok(!/javascript:|data:|expression|http:/i.test(v), `${k}=${v}`);
   }
   const rect = tree.children.find(n => n.tag === 'rect');
@@ -42,6 +42,7 @@ test('a safe tree keeps shapes and paint and drops anything that could run or lo
   assert.equal(tree.children.find(n => n.tag === 'defs').children[0].attrs.id, 'btn-g');
   assert.equal(tree.children.find(n => n.tag === 'circle').attrs.fill, undefined, 'an outside url() is dropped');
   assert.equal(tree.children.find(n => n.tag === 'path').attrs.transform, 'rotate(10)');
+  assert.equal(tree.children.find(n => n.tag === 'path').attrs.filter, 'url(#btn-f)', 'a blur reference inside the part is kept, prefixed');
   assert.deepEqual(tree.viewBox, [0, 0, 10, 10]);
   assert.equal(tree.shapes, 5, 'a shape inside a link goes with the link');
   const painted = safeTree('<svg width="20" height="30" fill="#f00"><rect width="1" height="1"/></svg>');

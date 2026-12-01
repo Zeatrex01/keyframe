@@ -35,6 +35,14 @@ All notable changes to this project. The format follows
   (`not-a-chain`). A zero-length tip bone, such as a hand set by click, reaches to the end of the art
   instead of being refused. Gate: `test/paint.test.js`.
 
+### Fixed
+
+- A soft shape (`blur`) kept its blur only in the part's own PNG: the composed SVG (`export_art`
+  whole drawing and part files, the `draw_rig` sheet, the live board) dropped the filter. The safe
+  subset now keeps the one filter the rasterizer draws, a `<filter>` holding a single
+  `<feGaussianBlur>`, and its `filter="url(#id)"` reference inside the part; any other filter is
+  still dropped whole. Gate: `test/soft-blur.test.js`.
+
 ## 0.0.5-beta - 2026-11-28
 
 Drawing styles (cel, paper, paint), a technique library, bold volume for the side figure, soft shapes; Mika redrawn.
