@@ -5,15 +5,6 @@ All notable changes to this project. The format follows
 
 ## Unreleased
 
-### Changed
-
-- The README's pictures are new, taken from the 0.0.5 studio: describing a hero, her clips,
-  rewinding clips, onion skin with the curve view, one skeleton in every look, hero, enemy and
-  world drawn in the studio, and Inbetween in Godot. The 0.0.1 screenshots are gone, and a gate
-  (`test/readme-images.test.js`) keeps `docs/screenshots` to the pictures the README shows.
-- The README is a short front page (about 130 lines instead of 326). Connecting an AI in detail, the
-  `keyframe` command, every setting and troubleshooting moved to `docs/setup.md`; the gate checks
-  that every README link resolves and that every `KS_` setting the code reads is in `docs/setup.md`.
 ### Added
 
 - Limb weights: `paint_weights` takes `mode`. `hinge` keeps each link of a chain rigid and bends
@@ -28,14 +19,22 @@ All notable changes to this project. The format follows
   in the setup pose, read from the foot's art; a mirrored skeleton is measured in its own space.
   No new tool. Logic in `src/understand/anatomy.js`, gate `test/anatomy.test.js`.
 
+### Changed
+
+- The README's pictures are new, taken from the 0.0.5 studio: describing a hero, her clips,
+  rewinding clips, onion skin with the curve view, one skeleton in every look, hero, enemy and
+  world drawn in the studio, and Inbetween in Godot. The 0.0.1 screenshots are gone, and a gate
+  (`test/readme-images.test.js`) keeps `docs/screenshots` to the pictures the README shows.
+- The README is a short front page (about 130 lines instead of 326). Connecting an AI in detail, the
+  `keyframe` command, every setting and troubleshooting moved to `docs/setup.md`; the gate checks
+  that every README link resolves and that every `KS_` setting the code reads is in `docs/setup.md`.
+
 ### Fixed
 
 - Limb weights: `hinge` and `bisector` no longer give wrong weights when `bones` is listed tip first; the
   chain is used root first and the report says so, and bones that are not one parent line are refused
   (`not-a-chain`). A zero-length tip bone, such as a hand set by click, reaches to the end of the art
   instead of being refused. Gate: `test/paint.test.js`.
-
-### Fixed
 
 - A soft shape (`blur`) kept its blur only in the part's own PNG: the composed SVG (`export_art`
   whole drawing and part files, the `draw_rig` sheet, the live board) dropped the filter. The safe
