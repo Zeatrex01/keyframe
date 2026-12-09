@@ -30,13 +30,13 @@ test('the documents a newcomer and a security reporter look for are there', () =
   assert.match(read('README.md'), /SECURITY\.md/);
 });
 
-test('every environment setting the code reads is documented in the README', () => {
+test('every environment setting the code reads is documented in docs/setup.md', () => {
   const used = new Set();
   for (const file of [...sources(path.join(ROOT, 'src')), ...sources(path.join(ROOT, 'tools'))])
     for (const m of fs.readFileSync(file, 'utf8').matchAll(/\bKS_[A-Z_]+\b/g)) used.add(m[0]);
   assert.ok(used.size >= 4, [...used].join(', '));
-  const readme = read('README.md');
-  const missing = [...used].filter(name => !readme.includes(`\`${name}\``));
+  const setup = read('docs/setup.md');
+  const missing = [...used].filter(name => !setup.includes(`\`${name}\``));
   assert.deepEqual(missing, []);
 });
 

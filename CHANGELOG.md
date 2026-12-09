@@ -11,6 +11,9 @@ All notable changes to this project. The format follows
   rewinding clips, onion skin with the curve view, one skeleton in every look, hero, enemy and
   world drawn in the studio, and Inbetween in Godot. The 0.0.1 screenshots are gone, and a gate
   (`test/readme-images.test.js`) keeps `docs/screenshots` to the pictures the README shows.
+- The README is a short front page (about 130 lines instead of 326). Connecting an AI in detail, the
+  `keyframe` command, every setting and troubleshooting moved to `docs/setup.md`; the gate checks
+  that every README link resolves and that every `KS_` setting the code reads is in `docs/setup.md`.
 
 ## 0.0.5-beta - 2026-11-28
 
