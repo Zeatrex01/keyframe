@@ -14,6 +14,13 @@ All notable changes to this project. The format follows
   `hingeProfile` its curve (`smoothstep` or `linear`); smoothing is off by default in these modes.
   `distance`, the weighting so far, stays the default. Gate: `test/paint.test.js`.
 
+### Changed
+
+- The README's pictures are new, taken from the 0.0.5 studio: describing a hero, her clips,
+  rewinding clips, onion skin with the curve view, one skeleton in every look, hero, enemy and
+  world drawn in the studio, and Inbetween in Godot. The 0.0.1 screenshots are gone, and a gate
+  (`test/readme-images.test.js`) keeps `docs/screenshots` to the pictures the README shows.
+
 ## 0.0.5-beta - 2026-11-28
 
 Drawing styles (cel, paper, paint), a technique library, bold volume for the side figure, soft shapes; Mika redrawn.
