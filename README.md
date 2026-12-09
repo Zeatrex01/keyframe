@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/studio-dark.png" alt="The studio: the conversation on the left, Mika waving on the stage, the key lanes under it and the clips on the right" width="900">
+  <img src="docs/screenshots/describe-it.jpg" alt="The studio: a description of a platformer hero in the conversation, and the hero drawn, rigged and checked on the stage" width="900">
 </p>
 
 > **Beta.** This is the first public release. It works end to end and every part is tested, but
@@ -67,31 +67,32 @@ checked and critiqued it, and exported it as one HTML file
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/draw-dark.png" alt="Draw mode: placeholder parts with their bones and the settings of the selected arm"></td>
-    <td width="50%"><img src="docs/screenshots/first-run-dark.png" alt="The first run: connect your AI, open an example, describe the motion"></td>
+    <td width="50%"><img src="docs/screenshots/every-move.jpg" alt="Six clips of one hero side by side: run, jump, wall slide, skid, hurt and win, each with its name and length"></td>
+    <td width="50%"><img src="docs/screenshots/clips-play-both-ways.jpg" alt="The hero and an enemy on a timeline at 1.2 seconds while time rewinds: the clips play backwards"></td>
   </tr>
   <tr>
-    <td align="center">Draw mode: parts, pivots and bones</td>
-    <td align="center">The first run</td>
+    <td align="center">Every move a game needs, each clip checked</td>
+    <td align="center">Clips play both ways, for a game that rewinds time</td>
   </tr>
 </table>
 
 <p align="center">
-  <img src="docs/screenshots/warrior-outfits.png" alt="The Warrior example in five outfits from one skeleton: plain clothes, leather with a bow, plate with a sword, plate with a spear, leather with an axe" width="900">
+  <img src="docs/screenshots/one-skeleton-every-look.jpg" alt="The Warrior example in plate armour with a sword, the look and the weapon named above it" width="760">
 </p>
 <p align="center">
-  <img src="docs/screenshots/warrior-run.png" alt="Seven frames of the Warrior's run with a sword, feet planted on each contact" width="900">
+  <img src="docs/screenshots/onion-skin-run.gif" alt="The hero's run on the stage with onion skin, beside the curve view of the front thigh's rotation" width="640">
 </p>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/ui-components.png" alt="A game UI pack drawn in the studio: buttons with hover, pressed and disabled states, a progress bar, a toggle, a reward window and a gem, assembled on top"></td>
+    <td width="50%"><img src="docs/screenshots/hero-enemy-world.jpg" alt="Four cards drawn in the studio: the hero, an enemy, a stretched platform and two hazards, a saw and a flame"></td>
     <td width="50%" valign="top">
       <b>One skeleton, every look.</b> The Warrior above changes armour and weapon at run time, with a
       stance and an attack for each weapon, and runs with its feet planted. In Godot it is Godot's own
       Skeleton2D and AnimationPlayer.<br><br>
-      <b>UI and props too.</b> The game UI pack on the left was drawn in the studio from components,
-      every state included, and exported as trimmed PNGs and a sprite sheet.
+      <b>Hero, enemy, world and hazards.</b> Everything on the left was drawn and animated in the
+      studio; nine-slice panels stretch without bending their corners. UI packs and props are drawn
+      the same way, every state included, and exported as trimmed PNGs and a sprite sheet.
     </td>
   </tr>
 </table>
@@ -214,8 +215,8 @@ plays upper-body clips over the running one (`play_layer`). A demo project is in
 [`docs/godot.md`](docs/godot.md).
 
 <p align="center">
-  <img src="docs/screenshots/godot-platformer.png" alt="The Warrior in plate armour with a spear, running in a small Godot 4 platformer test scene built with the add-on" width="760"><br>
-  <sub>The Warrior as Godot's own Skeleton2D in a small platformer test scene built with the add-on (the scene itself is not part of the repository; the add-on's own demo is).</sub>
+  <img src="docs/screenshots/inbetween-in-godot.jpg" alt="Inbetween, a platformer about rewinding time, running in Godot 4: the hero on a timeline of platforms, with the rewind and play-forward keys" width="760"><br>
+  <sub>Inbetween, a short platformer about rewinding time: every picture and move was drawn, rigged and animated in Keyframe Studio and plays in Godot 4 through the add-on (the game is not part of the repository; the add-on's own demo is).</sub>
 </p>
 
 ## Spine
