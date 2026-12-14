@@ -31,6 +31,11 @@ All notable changes to this project. The format follows
 
 ### Fixed
 
+- A blur inside a clip stays inside it. The rasterizer clipped a blurred shape before blurring it, so a
+  soft shadow painted inside a part spread past the part's edge as a pale halo. Clipping now comes after
+  the filter, as in SVG (the element's own `clip-path` and every clip around it). Found while drawing
+  figures with soft inner shading; the dojo background renders unchanged. Gate: `test/soft-blur.test.js`.
+
 - Limb weights: `hinge` and `bisector` no longer give wrong weights when `bones` is listed tip first; the
   chain is used root first and the report says so, and bones that are not one parent line are refused
   (`not-a-chain`). A zero-length tip bone, such as a hand set by click, reaches to the end of the art

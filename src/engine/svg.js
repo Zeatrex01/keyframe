@@ -515,23 +515,30 @@ export function rasterizeSvg(text, options = {}) {
       const sd = blurOf(filterRef);
       if (sd === null) skipped.add(`filter ${filterRef}: only one feGaussianBlur is drawn`);
       else {
-        // The element on a layer of its own, blurred in device pixels, then laid over the page.
+        // The element on a layer of its own, blurred in device pixels, then laid over the page. As in
+        // SVG, clipping comes after the filter: the element's own clip-path and every clip around it
+        // cut the blurred result, so a soft shadow painted inside a part stays inside the part.
+        const ownClip = node.attrs['clip-path'] ?? styleProp(node, 'clip-path');
+        const cut = ownClip && ownClip !== 'none' ? clipMask(ownClip, m, outerClip) : outerClip;
         const page = target, layer = new Float32Array(width * height * 4);
         target = layer;
-        draw(node, ctm, parentStyle, groupAlpha, outerClip, true);
+        draw(node, ctm, parentStyle, groupAlpha, null, true);
         target = page;
         gaussianBlur(layer, width, height, sd * Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])));
-        for (let i = 0; i < layer.length; i += 4) {
-          const k = 1 - layer[i + 3];
-          page[i] = layer[i] + page[i] * k; page[i + 1] = layer[i + 1] + page[i + 1] * k;
-          page[i + 2] = layer[i + 2] + page[i + 2] * k; page[i + 3] = layer[i + 3] + page[i + 3] * k;
+        for (let i = 0, p = 0; i < layer.length; i += 4, p++) {
+          const c = cut ? cut[p] : 1;
+          if (c <= 0) continue;
+          const k = 1 - layer[i + 3] * c;
+          page[i] = layer[i] * c + page[i] * k; page[i + 1] = layer[i + 1] * c + page[i + 1] * k;
+          page[i + 2] = layer[i + 2] * c + page[i + 2] * k; page[i + 3] = layer[i + 3] * c + page[i + 3] * k;
         }
         return;
       }
     }
     const alpha = groupAlpha * style.opacity;
     const clipRef = node.attrs['clip-path'] ?? styleProp(node, 'clip-path');
-    const clip = clipRef && clipRef !== 'none' ? clipMask(clipRef, m, outerClip) : outerClip;
+    // A filtered element's own clip was taken by the filter above and is applied after the blur.
+    const clip = clipRef && clipRef !== 'none' && !filtered ? clipMask(clipRef, m, outerClip) : outerClip;
     if (node.tag === 'g' || node.tag === 'svg' || node.tag === 'a') { for (const c of node.children) draw(c, m, style, alpha, clip); return; }
     if (node.attrs.mask) skipped.add(`${node.tag}: mask is ignored`);
     const det = Math.abs(m[0] * m[3] - m[1] * m[2]);

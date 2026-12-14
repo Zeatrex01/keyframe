@@ -77,3 +77,18 @@ test('only the one blur the rasterizer draws passes the safe subset; other filte
   const outside = safeTree('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="5" height="5" filter="url(x.svg#f)"/></svg>').children;
   assert.equal(outside[0].attrs.filter, undefined);
 });
+
+test('a blur inside a clip stays inside the clip: clipping comes after the filter', () => {
+  const wrap = inner => `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><defs><clipPath id="c"><rect x="40" y="40" width="20" height="20"/></clipPath><filter id="b"><feGaussianBlur stdDeviation="5"/></filter></defs>${inner}</svg>`;
+  const shape = '<rect x="40" y="40" width="20" height="20" fill="#ff0000"';
+  for (const inner of [`<g clip-path="url(#c)">${shape} filter="url(#b)"/></g>`, `${shape} filter="url(#b)" clip-path="url(#c)"/>`,
+    `<g clip-path="url(#c)"><g filter="url(#b)">${shape}/></g></g>`]) {
+    const img = rasterizeSvg(wrap(inner));
+    assert.deepEqual(img.skipped, []);
+    assert.equal(alphaAt(img, 34, 50), 0, `nothing outside the clip: ${inner}`);
+    assert.ok(alphaAt(img, 41, 50) > 0 && alphaAt(img, 41, 50) < 200, 'the edge inside the clip is still soft');
+    assert.ok(alphaAt(img, 50, 50) > 200, 'the middle stays nearly solid');
+  }
+  // unclipped, the same blur still spreads past the edge
+  assert.ok(alphaAt(rasterizeSvg(wrap(`${shape} filter="url(#b)"/>`)), 34, 50) > 20);
+});
