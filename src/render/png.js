@@ -8,6 +8,7 @@
 
 import { inflateSync, deflateSync } from 'node:zlib';
 import { StudioError } from '../shared/errors.js';
+import { setImageDecoder } from '../engine/svg.js';
 
 const SIGNATURE = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]);
 const CHANNELS = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
@@ -189,3 +190,13 @@ export function encodePng({ width, height, data }) {
   ihdr[8] = 8; ihdr[9] = 6; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
   return concat([SIGNATURE, chunk('IHDR', ihdr), chunk('IDAT', deflateSync(filtered)), chunk('IEND', new Uint8Array(0))]);
 }
+
+/** A data URI of a PNG as pixels, or null when it is not one. */
+export function decodePngDataUri(href) {
+  const m = /^data:image\/png;base64,([A-Za-z0-9+/=\s]+)$/.exec(String(href));
+  return m ? decodePng(new Uint8Array(Buffer.from(m[1].replace(/\s+/g, ''), 'base64'))) : null;
+}
+
+// Wherever Node draws SVG it has this module loaded (every PNG it writes comes through here), so
+// embedded images are drawn there; the page draws SVG with the browser's own renderer.
+setImageDecoder(decodePngDataUri);

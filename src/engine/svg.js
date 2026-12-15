@@ -6,12 +6,55 @@
 // user space of what it clips, nested clips intersecting), so a part can paint inside its own outline.
 // One filter is drawn: a Gaussian blur (filter="url(#id)" naming a <filter> whose only primitive is
 // <feGaussianBlur stdDeviation="s"/>, s in the user units of what it blurs), for soft light, haze
-// and out-of-focus depth. Not a browser: no text, other filters, masks, patterns, images, <use> or
-// CSS selectors.
+// and out-of-focus depth. Embedded raster images are drawn (<image href="data:image/png;base64,...">,
+// x, y, width, height, preserveAspectRatio meet or none, image-rendering pixelated for nearest
+// sampling) once a decoder is set (setImageDecoder; Node's PNG module sets one), so a part can be an
+// artist's own picture. Not a browser: no text, other filters, masks, patterns, linked images, <use>
+// or CSS selectors.
 // What it does not draw it names in `skipped`, so the drawing never silently differs.
 // Pure and isomorphic (the drawing board in the page can use it too).
 
 import { StudioError } from '../shared/errors.js';
+
+// ---------------------------------------------------------------- embedded images
+
+/** @typedef {{ width: number, height: number, data: Uint8Array }} Raster straight-alpha RGBA */
+/** @type {((href: string) => Raster | null) | null} */
+let decodeImage = null;
+const decoded = new Map();
+
+/**
+ * How an <image> href becomes pixels (decoding PNG needs zlib, which a page does not have here).
+ * @param {((href: string) => Raster | null) | null} decoder
+ */
+export function setImageDecoder(decoder) { decodeImage = decoder; decoded.clear(); }
+
+function imageOf(href) {
+  if (!decodeImage || !href) return null;
+  if (decoded.has(href)) return decoded.get(href);
+  let img = null;
+  try { img = decodeImage(href); } catch { img = null; }
+  if (decoded.size >= 32) decoded.delete(decoded.keys().next().value);
+  decoded.set(href, img);
+  return img;
+}
+
+/** Straight-alpha [r, g, b, a] (0..1) of an image at (u, v) in its pixels: bilinear, or nearest. */
+function sampleImage(img, u, v, nearest) {
+  const { width: W, height: H, data } = img;
+  if (nearest) {
+    const i = (Math.min(H - 1, Math.max(0, Math.floor(v))) * W + Math.min(W - 1, Math.max(0, Math.floor(u)))) * 4;
+    return [data[i] / 255, data[i + 1] / 255, data[i + 2] / 255, data[i + 3] / 255];
+  }
+  const x = Math.min(W - 1, Math.max(0, u - 0.5)), y = Math.min(H - 1, Math.max(0, v - 0.5));
+  const x0 = Math.floor(x), y0 = Math.floor(y), x1 = Math.min(W - 1, x0 + 1), y1 = Math.min(H - 1, y0 + 1), fx = x - x0, fy = y - y0;
+  let r = 0, g = 0, b = 0, a = 0;
+  for (const [px, py, k] of [[x0, y0, (1 - fx) * (1 - fy)], [x1, y0, fx * (1 - fy)], [x0, y1, (1 - fx) * fy], [x1, y1, fx * fy]]) {
+    const i = (py * W + px) * 4, al = data[i + 3] / 255 * k;   // premultiplied, so clear pixels do not bleed their colour
+    r += data[i] / 255 * al; g += data[i + 1] / 255 * al; b += data[i + 2] / 255 * al; a += al;
+  }
+  return a > 0 ? [r / a, g / a, b / a, a] : [0, 0, 0, 0];
+}
 
 // ---------------------------------------------------------------- parsing
 
@@ -505,6 +548,27 @@ export function rasterizeSvg(text, options = {}) {
     return sd.length && sd.every(v => Number.isFinite(v) && v >= 0) ? Math.max(...sd) : null;
   };
 
+  // An embedded image: its box (placed as preserveAspectRatio says) filled by sampling its pixels.
+  const drawImage = (node, m, alpha, clip) => {
+    const a = node.attrs, img = imageOf(a.href ?? a['xlink:href'] ?? '');
+    if (!img) { skipped.add(decodeImage ? '<image>: only an embedded PNG (data:image/png;base64) is drawn' : '<image> is not drawn here (no image decoder)'); return; }
+    const bw = length(a.width, viewport[0], img.width), bh = length(a.height, viewport[1], img.height);
+    if (!(bw > 0 && bh > 0)) return;
+    let kx = bw / img.width, ky = bh / img.height, ox = length(a.x, viewport[0], 0), oy = length(a.y, viewport[1], 0);
+    if ((a.preserveAspectRatio ?? '').trim() !== 'none') {
+      const k = Math.min(kx, ky);
+      ox += (bw - img.width * k) / 2; oy += (bh - img.height * k) / 2; kx = ky = k;
+    }
+    const toDevice = mul(m, [kx, 0, 0, ky, ox, oy]), back = invert(toDevice);
+    if (!back) return;
+    const quad = [[0, 0], [img.width, 0], [img.width, img.height], [0, img.height]].map(([u, v]) => apply(toDevice, u, v));
+    const rendering = a['image-rendering'] ?? styleProp(node, 'image-rendering');
+    const nearest = rendering === 'pixelated' || rendering === 'optimizeSpeed' || rendering === 'crisp-edges';
+    composite(target, width, coverage([quad], width, height, false), {
+      at(px, py) { const [u, v] = apply(back, px, py); const c = sampleImage(img, u, v, nearest); return [c[0], c[1], c[2], c[3] * alpha]; },
+    }, clip);
+  };
+
   const draw = (node, ctm, parentStyle, groupAlpha, outerClip = null, filtered = false) => {
     if (node.attrs.display === 'none' || node.attrs.visibility === 'hidden' || styleProp(node, 'display') === 'none') return;
     if (['defs', 'clipPath', 'linearGradient', 'radialGradient', 'stop', 'title', 'desc', 'metadata', 'style', 'filter'].includes(node.tag)) return;
@@ -541,6 +605,7 @@ export function rasterizeSvg(text, options = {}) {
     const clip = clipRef && clipRef !== 'none' && !filtered ? clipMask(clipRef, m, outerClip) : outerClip;
     if (node.tag === 'g' || node.tag === 'svg' || node.tag === 'a') { for (const c of node.children) draw(c, m, style, alpha, clip); return; }
     if (node.attrs.mask) skipped.add(`${node.tag}: mask is ignored`);
+    if (node.tag === 'image') { drawImage(node, m, alpha, clip); return; }
     const det = Math.abs(m[0] * m[3] - m[1] * m[2]);
     const steps = Math.max(12, Math.min(64, Math.ceil(Math.sqrt(det) * 12)));
     const shape = shapeOf(node, steps, viewport, Math.sqrt(det));

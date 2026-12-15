@@ -21,6 +21,7 @@ import { readAseprite, asepriteDrawing } from '../../render/aseprite.js';
 import { drawStages } from '../../render/stages.js';
 import { STAGES } from '../../art/stages.js';
 import { removeParts } from '../../art/remove-parts.js';
+import { pngPartSvg } from '../../render/png-part.js';
 
 const PART = {
   type: 'object', required: ['name', 'at'], additionalProperties: false,
@@ -29,6 +30,7 @@ const PART = {
     svg: { type: 'string', short: 'one SVG, or asset:<pack>/<item>', description: 'One SVG document drawing the part in its own viewBox, or an asset library item: asset:<pack>/<item> (the page lists the packs). Give svg, shapes or component.' },
     box: { type: 'array', items: { type: 'number' }, short: '[w, h] for shapes', description: 'With `shapes`: the drawing space [w, h] of the part (y down, 0,0 top left).' },
     shapes: { type: 'array', items: { type: 'object' }, short: 'parametric shapes (style guide)', description: 'The part as shapes in the project style guide, far cheaper than SVG: { rect: [x,y,w,h], r }, { circle: [cx,cy,r] }, { ellipse: [cx,cy,rx,ry] }, { poly: [[x,y],...] }, { path: d }, { line: [x1,y1,x2,y2] }, { star: [cx,cy,r], points }, { text, at: [x, baseline], size: sm|md|lg|n, align }, { icon: name, box: [x,y,size] }. Paint by role: fill, stroke ("primary", "primary-20" darker, "primary+20" lighter, "primary~" greyed, "#rrggbb", "none"; stroke false for none), sw thin|regular|bold|n, r sm|md|lg|pill|n, shade, shine, shadow, opacity, grad: [top, bottom], dash: [on, off] (a dashed outline). Finishes (style_guide cel, paper): cel true|false|{ shadow, deep, highlight, rim, tint, strength, from } paints hard anime shadow bands cut by the light; paper true|false|{ lift, edge, grain, cut, fold, from } makes the shape a piece of cut paper. See docs/drawing-styles.md.' },
+    png: { short: 'your PNG: file or { file, crop }', description: 'The part is your own picture: a project-relative PNG (read only), or { file, crop: [x, y, w, h] } to cut it from a sheet of parts in pixels. One rig unit is one pixel unless `size` says otherwise; the atlas keeps one pixel per pixel unless `resolution` is given.' },
     component: { type: 'object', short: 'a UI component (button, panel, popup...)', description: `A ready component drawn in the style guide, split into the parts an animator needs: { component: ${Object.keys(COMPONENTS).join(' | ')}, label, icon, color, w, h, ... }. ${Object.entries(COMPONENTS).map(([k, v]) => `${k}: ${v}`).join(' ')} Extra fields: title, lines (popup body), button (popup action label), value (badge), on (toggle), plate (icon: round | square), size.` },
     states: { short: 'other looks: ["hover","pressed","disabled"]', description: 'Other looks of the part, attachments <name>_<state> of its slot that a clip switches to: with `shapes`, a list of hover | pressed | disabled is derived from the same shapes (lighter, darker and pressed down, greyed), or { state: { shapes } } draws your own; with `svg`, { state: svg }.' },
     at: { type: 'array', items: { type: 'number' }, short: '[x, y] art centre, y up', description: 'Centre of the art in the rig, [x, y] in units, y up.' },
@@ -56,6 +58,18 @@ function mergeParts(previousDoc, parts) {
     if (i >= 0) out[i] = p; else out.push(p);
   }
   return out;
+}
+
+/** A part given as the artist's PNG (`png`): the picture embedded in the part's SVG. */
+function fromPng(project, p) {
+  const { png, ...rest } = p;
+  if (['svg', 'shapes', 'component'].some(k => p[k] !== undefined)) throw new StudioError('bad-argument', `${p.name}: png is the whole part; leave out svg, shapes and component.`, { part: p.name });
+  const spec = typeof png === 'string' ? { file: png } : png;
+  if (!spec || typeof spec.file !== 'string') throw new StudioError('bad-argument', `${p.name}: png is a file name or { file, crop: [x, y, w, h] }.`, { part: p.name });
+  let bytes;
+  try { bytes = fs.readFileSync(project.resolve(spec.file)); } catch { throw new StudioError('bad-argument', `${p.name}: there is no ${spec.file} in the project.`, { file: spec.file }); }
+  const { svg, size } = pngPartSvg(bytes, { file: spec.file, ...(spec.crop !== undefined ? { crop: spec.crop } : {}) });
+  return { ...rest, svg, size: p.size ?? size, source: { png: spec.file, ...(spec.crop ? { crop: spec.crop } : {}) } };
 }
 
 /** A drawing as the parts that drew it, so a changed style guide can draw them again. */
@@ -135,7 +149,7 @@ export default {
   writes: true,
   summary: 'Draws placeholder art as SVG parts and builds the rig from it: a skeleton, an atlas and a page image the studio plays at once.',
   description: `Starts a project from a description: draw each part (head, body, arm_l, lid, coin) as one small SVG, place it (\`at\`), say where it turns (\`pivot\`) and what carries it (\`parent\`). The studio draws the SVGs into an atlas page and writes <folder>/<name>.json (a Spine 4.2 skeleton whose setup pose is the finished picture), <name>.atlas, <name>.png and <name>.parts.json (the parts, which the drawing board in the page edits and rebuilds from). Parts are listed back to front.
-SVG that is drawn: rect, circle, ellipse, line, polyline, polygon, path (all commands), g with transform, fill and stroke (colours, linear and radial gradients), opacity, stroke-linecap. Clip paths are drawn. Not drawn (and named in \`skipped\`): text, filters, masks, images, <use>. Prefer \`shapes\` and \`component\` over raw SVG: they cost a tenth of the tokens and follow the project's style guide (style_guide) by name, with labels in the built-in stroke font and icons from the family (${GLYPH_NAMES.length} glyphs: ${GLYPH_NAMES.join(', ')}). \`restyle: true\` with no parts redraws every part drawn from shapes or a component with the current guide. Keep one part per moving piece. Ready-made props and effect sprites (coin, star, spark, heart, gem, cloud, leaf, drop) come from the bundled asset library as \`svg: "asset:keyframe-basics/coin"\`.
+SVG that is drawn: rect, circle, ellipse, line, polyline, polygon, path (all commands), g with transform, fill and stroke (colours, linear and radial gradients), opacity, stroke-linecap. Clip paths are drawn. Not drawn (and named in \`skipped\`): text, filters, masks, images, <use>. Prefer \`shapes\` and \`component\` over raw SVG: they cost a tenth of the tokens and follow the project's style guide (style_guide) by name, with labels in the built-in stroke font and icons from the family (${GLYPH_NAMES.length} glyphs: ${GLYPH_NAMES.join(', ')}). \`restyle: true\` with no parts redraws every part drawn from shapes or a component with the current guide. Keep one part per moving piece. Ready-made props and effect sprites (coin, star, spark, heart, gem, cloud, leaf, drop) come from the bundled asset library as \`svg: "asset:keyframe-basics/coin"\`. Your own art comes in as \`png\`: each part a PNG of the project (\`png: "art/arm.png"\`), or pieces cut from one sheet (\`png: { file: "art/hero.png", crop: [x, y, w, h] }\`); place and pivot them as any part, then animate.
 \`aseprite: { file }\` builds the rig from an Aseprite file in the project instead of drawn parts (the file is only read): each visible image layer becomes a part named after it, drawn pixel for pixel (one rig unit is one pixel, the canvas's bottom centre is the origin, the atlas is drawn at a whole \`resolution\`, default 1, and magnified without smoothing); a layer whose cels change becomes a flipbook of its distinct cels; every tag becomes a clip of the same name playing its frames in its direction (forward, reverse, ping-pong) at the file's frame durations, a layer empty in a frame hidden there (no tags: one clip "all"). Layer opacity, normal, multiply, screen and addition blends are kept; hidden, reference and tilemap layers are left out and listed. To animate the parts with bones as well, \`layers: { arm: { pivot: [x, y], parent: "body", physics: true } }\` places a layer's bone (rig units). Importing again under the same name reads the file again and keeps the clips written since.
 With \`merge: true\` the parts are added to the drawing of the same name (a part with an existing name replaces it in place, a new one goes in front) and the rest is kept: draw a figure one part or a few parts per call, back to front, and the page shows each part being drawn as it arrives (every call is shown live on the drawing board). Drawing again under the same name without \`merge\` replaces the whole drawing and keeps the clips already written (keys on a part that no longer exists are dropped and listed); every file is backed up first. A name whose files the studio did not draw is refused. Then animate it with write_animation and look at it with see_animation.`,
   inputSchema: {
@@ -181,7 +195,7 @@ With \`merge: true\` the parts are added to the drawing of the same name (a part
       if (!previousDoc) throw new StudioError('bad-argument', `There is no drawing "${name}" to restyle.`, { name });
       input = sourcesOf(previousDoc);
     } else if (!input.length && !removal) throw new StudioError('bad-argument', 'Give the parts to draw (or restyle: true to redraw the drawing with the current style guide).', {});
-    const read = input.map(p => (typeof p?.svg === 'string' && p.svg.startsWith('asset:') ? { ...p, svg: readAssetSvg(p.svg) } : p));
+    const read = input.map(p => (p?.png !== undefined ? fromPng(project, p) : typeof p?.svg === 'string' && p.svg.startsWith('asset:') ? { ...p, svg: readAssetSvg(p.svg) } : p));
     for (const [i, p] of read.entries()) {
       const given = ['svg', 'shapes', 'component'].filter(k => p?.[k] !== undefined);
       if (given.length !== 1) throw new StudioError('bad-argument', `parts[${i}] (${p?.name}) needs exactly one of svg, shapes or component${given.length ? ` (got ${given.join(' and ')})` : ''}.`, { part: p?.name });
@@ -189,7 +203,7 @@ With \`merge: true\` the parts are added to the drawing of the same name (a part
     }
     const expanded = expandParts(read, style);
     const all = merge && !restyle ? mergeParts(previousDoc, expanded.parts) : expanded.parts;
-    const built = buildSvgRig({ name, parts: all, resolution: resolution ?? (merge || restyle ? previousDoc?.resolution : undefined) ?? (ase ? 1 : 2),
+    const built = buildSvgRig({ name, parts: all, resolution: resolution ?? (merge || restyle ? previousDoc?.resolution : undefined) ?? (ase || read.some(p => p?.source?.png) ? 1 : 2),
       filter: ase || ((merge || restyle) && previousDoc?.filter === 'nearest') ? 'nearest' : 'linear' });
     if (kind === 'artboard') built.document.kind = 'artboard';
     const dropped = kind === 'rig' ? carryOver(previous, built.skeleton) : [];

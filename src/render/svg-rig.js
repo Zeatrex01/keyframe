@@ -82,7 +82,9 @@ export function validateParts(parts) {
     if (!p || typeof p !== 'object') { problems.push(`${where} is not an object.`); return null; }
     if (typeof p.name !== 'string' || !NAME.test(p.name)) problems.push(`${where}.name must be 1-64 letters, digits, spaces, _ . - (not starting with a space).`);
     else if (seen.has(p.name)) problems.push(`${where}.name "${p.name}" is used twice (or is "root").`);
-    if (typeof p.svg !== 'string' || p.svg.length > 200000) problems.push(`${where}.svg must be one SVG document (at most 200 kB).`);
+    // A part that embeds the artist's picture (render/png-part.js) may be larger than drawn SVG.
+    const limit = typeof p.svg === 'string' && /<image\b/.test(p.svg) ? 8_000_000 : 200_000;
+    if (typeof p.svg !== 'string' || p.svg.length > limit) problems.push(`${where}.svg must be one SVG document (at most ${limit / 1000} kB).`);
     if (p.name) seen.add(p.name);
     problems.push(...stackProblems(p, where));
     try {

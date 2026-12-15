@@ -37,7 +37,9 @@ import { compactSchema } from '../src/mcp/describe.js';
 // the drawing): one boolean with a three-word hint.
 // 2026-12-15: raised to 33,000 for draw_rig's `remove` (take parts out of a drawing): one list of
 // names with a four-word hint.
-const BUDGET_BYTES = 33000;
+// 2026-12-15: raised to 33,060 for a part's `png` (the artist's own picture as a part, or a piece
+// cut from a sheet): one property with a short hint, the rules in the description.
+const BUDGET_BYTES = 33060;
 const SUMMARY_MAX = 220;      // one or two sentences
 
 test('the compact listing of the real tool set stays under budget', async () => {

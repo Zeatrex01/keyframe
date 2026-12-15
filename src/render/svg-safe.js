@@ -5,8 +5,10 @@
 // Only what the studio's rasterizer draws survives: shapes, groups, gradients and their
 // geometry and paint attributes, clip paths, and the one filter it draws (a soft shape: a <filter>
 // holding a single <feGaussianBlur>, src/art/shapes.js `blur`). Everything else is dropped (scripts, event handlers, links,
-// images, foreignObject, external url() references), so the page can create the elements with
-// setAttribute and nothing in a part can run. Ids are prefixed per part, so two parts on one
+// linked images, foreignObject, external url() references), so the page can create the elements with
+// setAttribute and nothing in a part can run. One image is kept: an <image> whose href is an
+// embedded PNG (data:image/png;base64, nothing else), the artist's own picture as a part
+// (render/png-part.js); a PNG cannot run anything. Ids are prefixed per part, so two parts on one
 // board never share a gradient by accident. Pure and isomorphic.
 
 import { parseXml } from '../engine/svg.js';
@@ -16,12 +18,19 @@ const CONTAINERS = new Set(['g', 'defs', 'clipPath']);
 const PAINT_SERVERS = new Set(['linearGradient', 'radialGradient', 'stop']);
 // The blur the rasterizer draws (src/engine/svg.js): a filter whose only primitive is one Gaussian blur.
 const FILTERS = new Set(['filter', 'feGaussianBlur']);
-export const SAFE_TAGS = Object.freeze([...SHAPES, ...CONTAINERS, ...PAINT_SERVERS, ...FILTERS]);
+// The artist's picture: an <image> holding an embedded PNG (href checked by pngHref).
+const IMAGES = new Set(['image']);
+export const SAFE_TAGS = Object.freeze([...SHAPES, ...CONTAINERS, ...PAINT_SERVERS, ...FILTERS, ...IMAGES]);
+const PNG_HREF = /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/;
+const MAX_HREF = 8_000_000;
+/** An image's href when it is an embedded PNG, else null. */
+const pngHref = v => { const t = String(v ?? '').replace(/\s+/g, ''); return t.length <= MAX_HREF && PNG_HREF.test(t) ? t : null; };
 
 const GEOMETRY = ['d', 'x', 'y', 'width', 'height', 'cx', 'cy', 'r', 'rx', 'ry', 'x1', 'y1', 'x2', 'y2', 'points', 'fx', 'fy', 'offset'];
 const PAINT = ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit', 'fill-opacity', 'stroke-opacity',
   'opacity', 'fill-rule', 'clip-rule', 'clip-path', 'filter', 'stop-color', 'stop-opacity', 'display', 'visibility'];
-const OTHER = ['transform', 'gradientUnits', 'gradientTransform', 'spreadMethod', 'clipPathUnits', 'filterUnits', 'stdDeviation', 'id'];
+const OTHER = ['transform', 'gradientUnits', 'gradientTransform', 'spreadMethod', 'clipPathUnits', 'filterUnits', 'stdDeviation', 'id',
+  'preserveAspectRatio', 'image-rendering'];
 export const SAFE_ATTRIBUTES = Object.freeze([...GEOMETRY, ...PAINT, ...OTHER]);
 const ALLOWED = new Set(SAFE_ATTRIBUTES);
 
@@ -74,7 +83,10 @@ export function safeTree(svg, prefix = '') {
   }
   const walk = node => {
     const tag = node.tag;
-    if (!SHAPES.has(tag) && !CONTAINERS.has(tag) && !PAINT_SERVERS.has(tag) && !FILTERS.has(tag)) return null;
+    if (!SHAPES.has(tag) && !CONTAINERS.has(tag) && !PAINT_SERVERS.has(tag) && !FILTERS.has(tag) && !IMAGES.has(tag)) return null;
+    // An image is kept only with an embedded PNG; its href is checked here, not as a plain value.
+    const href = IMAGES.has(tag) ? pngHref(node.attrs.href ?? node.attrs['xlink:href']) : null;
+    if (IMAGES.has(tag) && !href) return null;
     // A filter is kept only as the one blur the rasterizer draws; any other filter is dropped whole.
     if (tag === 'filter' && !(node.children.length === 1 && node.children[0].tag === 'feGaussianBlur')) return null;
     if (tag === 'feGaussianBlur' && node.children.length) return null;
@@ -89,8 +101,9 @@ export function safeTree(svg, prefix = '') {
       if (pre && safe.includes('url(')) safe = safe.replace(/url\(\s*(['"]?)#([\w.-]+)\1\s*\)/g, `url(#${pre}$2)`);
       attrs[k] = safe;
     }
-    if (SHAPES.has(tag)) shapes++;
-    const children = SHAPES.has(tag) ? [] : node.children.map(walk).filter(Boolean);
+    if (href) attrs.href = href;
+    if (SHAPES.has(tag) || IMAGES.has(tag)) shapes++;
+    const children = SHAPES.has(tag) || IMAGES.has(tag) ? [] : node.children.map(walk).filter(Boolean);
     return { tag, attrs, children };
   };
   const children = root.children.map(walk).filter(Boolean);

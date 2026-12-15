@@ -30,6 +30,13 @@ All notable changes to this project. The format follows
   every piece it drew; a piece of a component, or a part others hang from, is refused with the fix.
   Keys on a removed part are dropped from the clips and listed; files are backed up first.
   `src/art/remove-parts.js`, gate `test/remove-parts.test.js`.
+- A rig from the artist's own art: a `draw_rig` part may be `png: "art/arm.png"` or
+  `png: { file, crop: [x, y, w, h] }` to cut it from one sheet of parts. The picture is embedded in
+  the part (an `<image>` with a PNG data URI), so the atlas, contact sheet, exports, stages and
+  restyle all carry it; one rig unit is one pixel unless the part gives `size`. The studio's
+  rasterizer draws embedded PNG images (bilinear, or nearest with `image-rendering: pixelated`),
+  and the safe tree keeps an image only when its href is an embedded PNG.
+  `src/render/png-part.js`, gate `test/png-part.test.js`.
 
 - Limb weights: `paint_weights` takes `mode`. `hinge` keeps each link of a chain rigid and bends
   only in a band at each joint, so an arm or a leg folds at the elbow or knee and the wrist and
