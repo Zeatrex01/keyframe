@@ -444,7 +444,8 @@ export function vehicleParts(c, style, name) {
     if (o === 'sport' || o === 'race') {
       const fins = o === 'race' ? 4 : 2;
       items.push({ poly: [[-out, sill - down], [edge[0][0] - 4, sill - down], [edge[0][0] - 4, sill - down + 6], [-out, sill - down + 8]], fill: TRIM, ...flat });
-      for (let i = 0; i < fins; i++) { const x = 4 + i * 9; items.push({ poly: [[x, sill - down], [x + 3, sill - down], [x + 3, sill - down - (o === 'race' ? 6 : 4)], [x, sill - down - (o === 'race' ? 6 : 4)]], fill: TRIM, ...flat }); }
+      // Diffuser fins stand inside the dark panel, never below it: the car's clearance stays clean.
+      for (let i = 0; i < fins; i++) { const x = 3 + i * 8; items.push({ poly: [[x, sill - down + 1], [x + 2, sill - down + 1], [x + 2, sill - down + 6.5], [x, sill - down + 6.5]], fill: '#6b717b', ...flat }); }
     }
     if (o === 'chrome') items.push({ poly: rounded([[-3, sill + 6, 4], [edge[2][0] - 2, sill + 6, 2], [edge[3][0] - 2, sill + 15, 2], [-3, sill + 15, 4]]), fill: CHROME, sw: 'thin' }, { line: [[-1, sill + 12], [edge[2][0] - 6, sill + 12]], stroke: '#ffffff', sw: 1.2, shade: false });
     if (o === 'race') items.push({ poly: [[-out - 2, bumperTop - 12], [-out + 4, bumperTop - 12], [-out + 4, bumperTop - 22], [-out - 2, bumperTop - 22]], fill: '#e23b3b', ...flat });

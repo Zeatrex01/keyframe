@@ -73,6 +73,24 @@ test('bumpers wrap round the arches and never cover a wheel', () => {
   }
 });
 
+test('no bumper or skirt hangs more than a splitter below the sill', () => {
+  // A diffuser fin or a lip may drop a little under the sill; a part dangling lower reads as broken
+  // and eats the clearance the ride height sets.
+  const points = (p, shapes) => shapes.filter(s => s.path).flatMap(s => {
+    const n = s.path.match(/-?\d+(\.\d+)?/g).map(Number);
+    return Array.from({ length: n.length / 2 }, (_, i) => p.offset[1] + p.box[1] / 2 - n[2 * i + 1]);
+  });
+  for (const [body, b] of Object.entries(VEHICLE_BODIES)) {
+    const c = car({ body });
+    for (const slot of ['car_bumperF', 'car_bumperR', 'car_skirt']) {
+      for (const [o, s] of Object.entries(c[slot].states ?? {})) {
+        const low = Math.min(...points(c[slot], s.shapes));
+        assert.ok(low >= b.sill - 9, `${body}: ${slot} ${o} reaches ${low.toFixed(1)}, sill ${b.sill}`);
+      }
+    }
+  }
+});
+
 test('ride lowers the body and everything on it, never the wheels', () => {
   const stock = car({ body: 'coupe' }), low = car({ body: 'coupe', ride: -5 });
   for (const n of ['car', 'car_glass', 'car_bumperF', 'car_spoiler', 'car_wells']) assert.equal(Math.round((low[n].offset[1] - stock[n].offset[1]) * 10) / 10, -5, `${n} goes down with the body`);
