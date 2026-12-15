@@ -12,6 +12,29 @@ Sources: **NS** `docs/next-steps.md`, **ID** `docs/ideas.md`, **ADR** `docs/arch
 **AU** the foundation audit of 2026-11-24 (pull request [#8](https://github.com/Zeatrex01/keyframe/pull/8)), **BR** the product brief for this
 roadmap. There were no open issues and no TODO comments in the code to pull from.
 
+## Now: the headless toolset, then a joint test (decided 2026-12-15)
+
+The current direction is in `docs/concept.md` ("Headless and style-neutral"): a complete set of
+tools an agent uses without opening the page, in any style. The gap list that took it there, in
+the order it was built (details in `CHANGELOG.md`):
+
+1. An animated GIF of a clip (`export_art`).
+2. The studio's tools without MCP: a project skill (`keyframe skill`).
+3. Lessons from a review applied to the next drawing (`style_guide learn`, then any preset guide).
+4. A drawing's stages, draft to detail, drawn and shown (`draw_rig { stages }`).
+5. Parts taken out of a drawing (`draw_rig { remove }`).
+6. A rig from the artist's own PNG art, whole pictures or pieces cut from one sheet (`png` parts).
+7. Ready-made motions built for the rig: idle, walk, run, jump, wave, punch (`write_animation { starter }`).
+8. Quality measures that hold in any style: joints and values (`critique_art`).
+
+Next: one joint test session on real work, every tool run headless and its output looked at.
+Nothing new is started before it; what it finds is fixed first.
+
+Not planned (2026-12-15): 3D; posing by hand on the stage and the vector editor in the page
+(Phase 4b's "Later"); a live engine link (the Godot export of Phase 2b stays); Phase 5's app
+restyle, which is UI work; fixing motion to match a reference until the toolset is tested. The
+phases below are the earlier plan; where they conflict with this section, this section wins.
+
 ## Direction: an AI-assisted animation studio in phases (decided 2026-11-24)
 
 The studio makes whatever animation is asked for and runs on its own: Spine-supported, and working

@@ -39,6 +39,32 @@ default, enabled in Settings after a plain notice that it needs the user's own S
 then downloaded from Esoteric Software's package to the user's machine. Without it every tool runs
 on the studio's own engine; Spine JSON is still read and written as a data format.
 
+## Headless and style-neutral (decided 2026-12-15)
+
+The studio's job is a complete set of tools an agent uses without opening the page: what an
+average AI-assisted 2D drawing and animation program offers, reachable as an MCP server, from the
+command line (`tools/keyframe.js run <tool>`) or as a project skill that needs no MCP at all
+(`keyframe skill`). The page stays a place to watch and review; no step needs it.
+
+It is style-neutral. A drawing follows the project's style guide, whichever it is (the presets
+range from clean and flat to cel-shaded and papercraft, and a guide can be anything), and every
+check judges a drawing against its own guide or by measures that hold in any style. No look is the
+product's own.
+
+What the toolset covers, by tool: draw in the requested style and show it (`style_guide`,
+`draw_rig`, `critique_art`); draw in stages and show each one (`draw_rig { stages }`); keep the
+lessons of a review and apply them to the next drawing (`style_guide learn`); take the artist's
+own art as parts (`draw_rig` with `png` parts or an Aseprite file) and take parts out
+(`draw_rig { remove }`); start motion from a ready-made idle, walk, run, jump, wave or punch built
+for the rig (`write_animation { starter }`) and refine it; check it against the animation
+principles and anatomy (`critique_animation`, `check_skeleton`, `see_animation`); and deliver it as
+trimmed PNGs, sprite sheets, SVG, an animated GIF or a Godot scene (`export_art`, `export_godot`).
+
+Out of scope from this date: 3D of any kind; posing by hand on the stage and a vector editor in the
+page; a live link to a game engine as a goal (the exports stay); and fixing a motion to match a
+reference until the toolset above has been tested end to end (`measure_reference` stays as it
+is). The order is: finish the toolset, test it together on real work, then decide what comes next.
+
 ## Plain by default (decided 2026-11-12)
 
 A plain AI-assisted tool: the user does not do the work by hand, and does not wait long for it.
@@ -140,8 +166,9 @@ as examples, and the studio is not published to a package registry.
 ## Not in this tree
 
 Scene documents and the raw-art flow, the review board, the learning library, variant mixing,
-and rig editing (adding bones, rigs from images); binding meshes and grid meshes came back with
-`paint_weights` on 2026-11-12. They live in the
+and rig editing (adding bones); binding meshes and grid meshes came back with `paint_weights` on
+2026-11-12, and rigs from images with `draw_rig`'s `png` parts (and its Aseprite import) on
+2026-12-15. They live in the
 earlier, larger studio this tree was narrowed from. Bringing any of them
 back is a scope decision recorded here first.
 

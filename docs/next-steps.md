@@ -3,9 +3,21 @@
 > **2026-11-24:** the plan now lives in [`docs/roadmap.md`](roadmap.md), with one issue per item.
 > This file stays as the working log behind it: what was observed, when, and with which versions.
 
-Written 2026-11-13. The plan from here: art comes from outside
-(an artist or an image tool, in the soft, painted look of current mobile games), and the studio
-rigs and animates it. Code-drawn art stays as examples and test material only.
+Written 2026-11-13; the plan was replaced on 2026-12-15 by the headless, style-neutral toolset
+(`docs/concept.md`, `docs/roadmap.md`). Art can come from outside (an artist's PNG or Aseprite file)
+or be drawn by the studio in the project's own style; the studio rigs and animates either.
+
+## To do now (2026-12-15)
+
+1. **Test the headless toolset together, on real work.** Run each tool from the command line or a
+   project skill, with no page open, and look at what it wrote: a drawing in two different styles
+   and its stages, a part removed, a rig from a PNG sheet, a ready-made walk and punch refined by
+   hand-written keys, `critique_art` and `critique_animation` on the result, and the exports (PNG,
+   sprite sheet, GIF, Godot). Every finding is fixed before anything new starts.
+2. **Rebuild the installed app** from the branch once it is merged, so the app's tools match the
+   source (`node tools/package-win.js`).
+
+The list below is the earlier one, kept as the working log.
 
 ## Where things stand
 
@@ -19,7 +31,7 @@ rigs and animates it. Code-drawn art stays as examples and test material only.
   `bake_animation` back on the default list, the character template (`docs/character-template.md`,
   `examples/template/`), eye masks on every face.
 
-## To do, in order
+## The earlier list (2026-11-13)
 
 1. **Try the app on Windows.** Double-click `Start Studio.cmd`. If the window is ever blank, the
    reason is written on the opening screen: report that sentence in an issue.

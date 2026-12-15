@@ -8,7 +8,8 @@ An agent-assisted 2D skeletal animation studio. The owner describes the motion; 
 agent (or any MCP client) writes it as animation JSON (the studio's format, compatible with Spine
 4.2), the studio's own engine shows it and proves it, and the result is delivered beside the
 owner's file. Spine's runtime is an opt-in add-on, never required. The owner should never have to
-do the work by hand, and should never have to wait long for it.
+do the work by hand, and should never have to wait long for it. Since 2026-12-15 the goal is a
+complete toolset an agent uses without opening the page, in any style (`docs/concept.md`).
 
 ## Working rules
 

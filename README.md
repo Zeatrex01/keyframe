@@ -32,8 +32,12 @@
   loads and plays, and critiques the motion against the animation principles.
 - **Your file is never touched.** The result is a new file beside yours (`hero_v2.json` beside
   `hero.json`); every earlier version is kept.
-- **Draw like an art director.** A style guide per project, parts drawn from components and shapes,
-  an art critique, pixel art, Aseprite import, and exports to PNG, sprite sheets, SVG and a web player.
+- **Draw like an art director, in any style.** A style guide per project, parts drawn from
+  components and shapes, a drawing's stages from draft to detail, your own PNG or Aseprite art as
+  parts, an art critique, and exports to PNG, sprite sheets, SVG, an animated GIF and a web player.
+- **No page needed.** Every tool runs headless: as an MCP server, from the command line, or as a
+  project skill for an AI with no MCP at all. Ready-made idle, walk, run, jump, wave and punch
+  motions are built for your rig as a start.
 - **Game-ready.** Dressable characters, effects, onion skin and curves, a Godot 4 add-on, and the
   Spine 4.2 JSON format on the studio's own engine, with no Spine code.
 
