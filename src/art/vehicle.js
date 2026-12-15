@@ -8,7 +8,7 @@
 //   { component: 'vehicle', body: 'sedan', color: '#d8443a',
 //     kit: { bumperF: 'sport', spoiler: 'wing', rims: 'deep', decal: 'stripes' }, ride: -4 }
 //
-// One unit is one centimetre (src/art/techniques.js "measure-first"), unless `scale` says otherwise.
+// One unit is one centimetre (src/art/techniques.js "measure-first").
 // The origin is on the ground under the middle of the car. Parts, back to front: shadow, wells (the
 // dark inside of the wheel arches), wheelR, wheelF (turning at the hub), exhaust, the body (named as
 // the drawing; it carries every other part, so moving it moves the car on its wheels: `ride` lowers
@@ -276,7 +276,7 @@ function wheelItems(cx, R, rim) {
 
 /**
  * The parts of a vehicle.
- * @param {object} c  { body, color, kit: { slot: option | 'none' }, ride, scale, trim }
+ * @param {object} c  { body, color, kit: { slot: option | 'none' }, ride, accent, number, parent }
  * @param {object} style  a validated style guide
  * @param {string} name  the drawing's name: the body part
  */
