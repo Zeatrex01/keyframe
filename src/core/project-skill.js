@@ -55,7 +55,7 @@ In PowerShell, put \`&\` before the command.
 Before any other drawing in a project, the person chooses its style. Skip this only when \`style_guide\` answers with \`locked\` (it was chosen already).
 
 1. \`start_here\`, then \`style_guide\` (no arguments): if the answer has \`locked\`, the style is set; go to the next section.
-2. Draw one small sample of what the project is about (a figure, a building, a car) with \`draw_rig\`.
+2. Draw one sample of what the project is about (a figure, a building, a car) with \`draw_rig\`, finished as a real asset, never boxes: true proportions (\`style_guide { technique: "measure-first" }\`), the project's own colour roles (\`set: { palette }\`), tone steps (\`role+15\`, \`role-20\`), and the details that make it read (frames, trims, lights, seams). The person judges the style by this sample.
 3. \`style_guide\` with \`compare: { file: "<sample>.parts.json", options: [{ preset }, { preset }, { preset, set }] }\`: the sample in 2-4 style directions, numbered side by side (\`.keyframe/art/<sample>-styles.png\`).
 4. Show that picture to the person and ask which one (a number, or what to change). **Stop and wait for the answer.**
 5. \`style_guide\` with the chosen \`preset\` and \`set\` and \`lock: true\`. From now on every drawing, animation and export in this project uses that style. Never change it on your own: \`preset\` and \`set\` are refused until the person asks for a change (\`unlock: true\`).
