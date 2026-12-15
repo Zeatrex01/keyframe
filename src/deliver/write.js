@@ -77,6 +77,11 @@ export function atlasBeside(jsonAbs) {
  * @param {object} [options.events]  event definitions with their defaults (deliver/events.js)
  * @param {boolean} [options.loop]  whether the clip loops in the exports (kept in the delivery)
  */
+/** The skeleton a delivery would be written onto (the same choice prepareDelivery makes). */
+export function readBaseSkeleton(projectDir, from) {
+  return openSkeleton(() => projectDir, from, { findSkeletons: d => { const bases = findSkeletons(d); return bases.length ? bases : findSkeletons(d, { includeDeliveries: true }); } }).sk;
+}
+
 export async function prepareDelivery({ projectDir, from, into, name, animation, replace = false, fps, holdFromStart = true, plant, events, loop }) {
   const dir = () => projectDir;
   // With no base in the folder, its deliveries are what there is to write onto (below).

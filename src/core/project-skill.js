@@ -55,7 +55,7 @@ In PowerShell, put \`&\` before the command.
 1. \`start_here\`: what the project holds and what to do next.
 2. \`style_guide\`: read or set the project's art direction. Follow the style the project already has; do not impose one.
 3. \`draw_rig\`: draw a figure or UI parts as a rig of parts and bones. The \`<name>.png\` it writes is the texture sheet (the parts packed apart), not the figure: run \`critique_art\`, whose picture is the drawing assembled, and look at that.
-4. \`brief\`, then \`write_animation\`: state the motion, then write it as keys. \`set_curves\` for easing, \`add_effect\` for effects.
+4. \`brief\`, then \`write_animation\`: state the motion, then write it as keys, or start from a ready-made one (\`starter\`: idle, walk, run, jump, wave, punch) and refine it. \`set_curves\` for easing, \`add_effect\` for effects.
 5. \`see_animation\` (look at the frames), \`critique_animation\`, \`check_skeleton\` (the runtime check).
 6. \`export_art\`: PNG parts with pivots, a sprite sheet with its JSON, SVG, a clip as PNG frames, a sheet and a GIF, a web player. \`export_godot\` for Godot.
 

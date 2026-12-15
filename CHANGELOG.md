@@ -38,6 +38,14 @@ All notable changes to this project. The format follows
   rasterizer draws embedded PNG images (bilinear, or nearest with `image-rendering: pixelated`),
   and the safe tree keeps an image only when its href is an embedded PNG.
   `src/render/png-part.js`, gate `test/png-part.test.js`.
+- Ready-made motions: `write_animation { animation, starter: "walk" }` builds an idle, walk, run,
+  jump, wave or punch for the rig at hand instead of a clip. Bones are found by role from their
+  names (body, head, upperArm/forearm/hand, thigh/shin/foot with L/R or Front/Back, a prefix
+  allowed) and every move is in degrees or fractions of the rig's height, so it fits any figure,
+  including one built from PNG art. A waist-up figure offers idle, wave and punch; a figure in
+  profile all six; a figure facing out idle, wave and punch (it shifts its weight instead of bending
+  its knees). Each passes the studio's own action and anatomy checks as written; loop and planted
+  feet are set unless given. `src/deliver/starter-motions.js`, gate `test/starter-motions.test.js`.
 
 - Limb weights: `paint_weights` takes `mode`. `hinge` keeps each link of a chain rigid and bends
   only in a band at each joint, so an arm or a leg folds at the elbow or knee and the wrist and

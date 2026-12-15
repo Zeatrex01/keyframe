@@ -39,7 +39,9 @@ import { compactSchema } from '../src/mcp/describe.js';
 // names with a four-word hint.
 // 2026-12-15: raised to 33,060 for a part's `png` (the artist's own picture as a part, or a piece
 // cut from a sheet): one property with a short hint, the rules in the description.
-const BUDGET_BYTES = 33060;
+// 2026-12-15: raised to 33,180 for write_animation's `starter` (ready-made idle, walk, run, jump,
+// wave and punch built for the rig): the motion names are the enum the client validates against.
+const BUDGET_BYTES = 33180;
 const SUMMARY_MAX = 220;      // one or two sentences
 
 test('the compact listing of the real tool set stays under budget', async () => {

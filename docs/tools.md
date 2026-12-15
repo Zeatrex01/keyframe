@@ -591,10 +591,11 @@ The write path. `clip` is ONE animation in the studio's animation JSON (the same
 | Argument | Type | Meaning |
 |---|---|---|
 | `animation` (required) | string | Name of the animation to write (used exactly as given). |
-| `clip` (required) | object | One animation in animation JSON, Spine 4.2 compatible (the object that sits under "animations" -> name in a skeleton file). |
+| `clip` | object | One animation in animation JSON, Spine 4.2 compatible (the object that sits under "animations" -> name in a skeleton file). |
+| `starter` | `idle` \\| `walk` \\| `run` \\| `jump` \\| `wave` \\| `punch` | A ready-made motion built for this rig instead of a clip: idle, walk, run, jump, wave, punch. Bones are found by role from their names (body, head, upperArm/forearm/hand, thigh/shin/foot with L/R or Front/Back), every move in degrees or fractions of the rig's height, so it fits any figure; a waist-up figure cannot walk, run or jump, and one facing out cannot walk or run (the answer says what it can). Sets loop and planted feet unless given. A start to refine: read it, then write over the timelines to change. |
 | `from` | string | Project-relative base skeleton; empty picks the folder's base. Never written. |
 | `into` | string | Project-relative delivery file in the base's folder; empty means <base>_v2.json. Only studio deliveries are ever overwritten. |
-| `replace` | boolean | Default false: timelines you do not write this call keep what earlier calls wrote; a timeline you do write replaces that timeline whole. true rebuilds this clip from the base before applying yours. |
+| `replace` | boolean | Default false (true with a starter): timelines you do not write this call keep what earlier calls wrote; a timeline you do write replaces that timeline whole. true rebuilds this clip from the base before applying yours. |
 | `fps` | number (≥ 1, ≤ 240) | Snap every key time to this frame grid and report the moved keys; empty keeps times as written. |
 | `holdFromStart` | boolean | Default true. false keeps value channels showing the setup pose until their first key. |
 | `plant` | array | Feet (or hands) that stay planted while the body moves: "footFront", or { bone, from, to, at: [x, y], on }. The two bones above each (shin and thigh) are turned frame by frame so its joint stays where it stood at `from` (or at `at`), and baked to rotate keys; the foot keeps its angle. Use it for a punch, a lean, a crouch, a landing: anything where the body moves and the feet must not slide. With `on: "<bone>"` the point travels with that bone (`at` in its units): a back hand that stays on a spear shaft or the nock of a bow while the weapon moves. The answer lists them under `planted` with how far each leg had to stretch (reach 1 = straight). |
