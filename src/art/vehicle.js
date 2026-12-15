@@ -12,7 +12,7 @@
 // The origin is on the ground under the middle of the car. Parts, back to front: shadow, wells (the
 // dark inside of the wheel arches), wheelR, wheelF (turning at the hub), exhaust, the body (named as
 // the drawing; it carries every other part, so moving it moves the car on its wheels: `ride` lowers
-// or lifts it), decal, glass, skirt, flares, bumperR, bumperF, hood, roof, spoiler.
+// or lifts it), decal, wear, glass, skirt, flares, bumperR, bumperF, hood, roof, spoiler.
 // A slot whose kit is `none` is drawn hidden with its first option, for the game to show.
 // Pure: shapes only, rendered by src/art/shapes.js.
 
@@ -99,6 +99,7 @@ export const VEHICLE_KITS = Object.freeze({
   exhaust: ['stock', 'twin', 'race'],
   rims: ['hubcap', 'steel', 'sport', 'mesh', 'deep', 'offroad', 'whitewall'],
   glass: ['clear', 'dark'],
+  wear: ['rust', 'primer', 'dirt'],
 });
 /** Slots worn unless the kit says `none`: the rest are drawn hidden until chosen. */
 const STOCK = Object.freeze({ bumperF: 'stock', bumperR: 'stock', exhaust: 'stock', rims: 'sport', glass: 'clear' });
@@ -370,6 +371,26 @@ export function vehicleParts(c, style, name) {
     if (o === 'pinstripe') return [{ poly: stripe(yA, yB), fill: accent, ...flat }];
     const mid = (yA + yB) / 2;
     return [{ poly: stripe(yA, mid - 1.2), fill: accent, ...flat }, { poly: stripe(mid + 1.2, yB), fill: accent, ...flat }];
+  });
+
+  // Wear, for a used car: rust round the arches and sills, a front wing in grey primer, or road dirt.
+  slot('wear', `${name}_wear`, o => {
+    if (o === 'primer') {
+      const front = m.doors[0][0] + 1;
+      return [{ poly: clipX(clipX(clipY(outline, belt - 1, 'below'), front, 'right'), archAt(xf, sill, 1) + 2, 'left'), fill: '#9aa0a3', ...flat },
+        { poly: clipX(clipX(clipY(outline, sill + (belt - sill) * 0.28, 'below'), front, 'right'), archAt(xf, sill, 1) + 2, 'left'), fill: '#7f8588', ...flat }];
+    }
+    if (o === 'dirt') {
+      const low = clipY(outline, sill + 14, 'below');
+      const splash = x => clipY(arc(x, R, Ra + 9, 160, 20, 16).concat(arc(x, R, Ra + 1, 20, 160, 16)), sill, 'above');
+      return [{ poly: low, fill: '#6b5236', opacity: 0.55, ...flat }, { poly: splash(xr), fill: '#6b5236', opacity: 0.45, ...flat }, { poly: splash(xf), fill: '#6b5236', opacity: 0.45, ...flat }];
+    }
+    // Rust: blotches by the arch lips and along the sill, each a rough round patch.
+    const blob = (x, y, r, k) => Array.from({ length: 10 }, (_, i) => { const a = i * 36 * Math.PI / 180, q = r * (0.7 + 0.3 * Math.abs(Math.sin(i * 1.7 + k))); return [x + Math.cos(a) * q, y + Math.sin(a) * q * 0.7]; });
+    const mid = (xr + xf) / 2, low = sill + 6;
+    const spots = [[archAt(xr, low, 1) + 10, low + 2, 11], [archAt(xr, low, -1) - 8, low + 3, 8], [archAt(xf, low, -1) - 10, low + 2, 10], [archAt(xf, low, 1) + 9, low + 4, 8],
+      [mid, low, 12], [mid - (xf - xr) * 0.22, low - 1, 8], [mid + (xf - xr) * 0.2, low + 1, 7], [xr - Ra * 0.5, m.archTop + 2, 8], [xr + Ra * 0.55, m.archTop + 1, 7], [xf + Ra * 0.5, m.archTop + 3, 7]];
+    return spots.flatMap(([x, y, r], k) => [{ poly: blob(x, y, r, k), fill: '#8a4a26', ...flat }, { poly: blob(x + 1, y + 1, r * 0.55, k + 2), fill: '#b5652f', ...flat }]);
   });
 
   // Glass: the side windows with the posts between them and two streaks of reflected light.

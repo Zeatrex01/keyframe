@@ -11,7 +11,8 @@ All notable changes to this project. The format follows
   draws a car in side view, measured at 1 unit = 1 cm, in ten bodies (sedan, hatch, coupe, wagon,
   suv, pickup, van, classic, muscle, gt). Each kind of kit is one slot whose options are
   attachments: front and rear bumper (stock, sport, race, offroad, chrome), skirt, flares, hood,
-  spoiler, roof, decal, exhaust, rims (seven) and glass. Every kit is drawn to the landmarks of the
+  spoiler, roof, decal, exhaust, rims (seven), glass and wear (rust, primer, dirt, for a used
+  car). Every kit is drawn to the landmarks of the
   body it goes on (arches, sill, deck, roof), so any kit fits any body and a game swaps a part by
   switching one attachment; `ride` lowers or lifts the body on its wheels. `src/art/vehicle.js`,
   gate `test/vehicle.test.js`.

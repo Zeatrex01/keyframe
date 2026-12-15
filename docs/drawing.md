@@ -98,7 +98,7 @@ A part is drawn one of three ways, cheapest first:
    bumperF: "sport", spoiler: "wing", rims: "deep", decal: "stripes" }, ride: -4 }`. Bodies:
    sedan, hatch, coupe, wagon, suv, pickup, van, classic, muscle, gt. Every kind of body kit is one
    slot (`bumperF`, `bumperR`, `skirt`, `flares`, `hood`, `spoiler`, `roof`, `decal`, `exhaust`,
-   `rims` on both wheels, `glass`) whose options are attachments `<part>_<option>`; a slot set to
+   `rims` on both wheels, `glass`, `wear` for a used car: rust, primer, dirt) whose options are attachments `<part>_<option>`; a slot set to
    `none` is drawn hidden. Kits are drawn to the body's own arches, sill, deck and roof, so any kit
    fits any body. The body part carries the rest, so `ride` (or a clip moving it) lowers the car on
    its wheels, and the wheels turn at their hubs.
