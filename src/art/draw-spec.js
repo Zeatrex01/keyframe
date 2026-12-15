@@ -51,9 +51,12 @@ const textsOf = drawn => (drawn.texts?.length ? { texts: drawn.texts } : {});
  * Expand the parts of a draw_rig call: parametric shapes and components become SVG parts.
  * @param {object[]} parts  as draw_rig receives them (asset references already read)
  * @param {object} style    a validated style guide
+ * @param {{ shapes?: ((shapes: object[]) => object[]) | null }} [options]  shapes: redraws each list of shapes first
  * @returns {{ parts: object[], missing: string[], parametric: number }}
  */
-export function expandParts(parts, style) {
+export function expandParts(parts, style, { shapes: prep = null } = {}) {
+  // `prep` redraws every list of shapes before it is painted (the stages of a drawing, art/stages.js).
+  const draw = spec => renderShapes(prep ? { ...spec, shapes: prep(spec.shapes) } : spec, style);
   const out = [], missing = [];
   let parametric = 0;
   for (const p of parts) {
@@ -63,7 +66,7 @@ export function expandParts(parts, style) {
     if (Array.isArray(rest.frames)) {
       rest.frames = rest.frames.map(f => {
         if (typeof f === 'string' || !f || typeof f !== 'object' || !Array.isArray(f.shapes)) return f;
-        const drawn = renderShapes({ box: f.box ?? box, shapes: f.shapes }, style);
+        const drawn = draw({ box: f.box ?? box, shapes: f.shapes });
         missing.push(...drawn.missing);
         return drawn.svg;
       });
@@ -75,7 +78,7 @@ export function expandParts(parts, style) {
       const subs = componentParts(spec, style, p.name);
       const owner = subs.find(sub => sub.name === p.name) ?? subs.find(sub => sub.owner) ?? subs[0];   // keeps how the whole component was drawn
       for (const sub of subs) {
-        const svgs = renderShapes({ box: sub.box, shapes: sub.shapes }, style);
+        const svgs = draw({ box: sub.box, shapes: sub.shapes });
         missing.push(...svgs.missing);
         const where = add(at, sub.offset ?? [0, 0]);
         out.push({
@@ -83,7 +86,7 @@ export function expandParts(parts, style) {
           pivot: sub.pivot ? add(where, sub.pivot) : p.pivot && sub === owner ? p.pivot : where,
           parent: sub.parent ?? p.parent,
           ...(sub.blend ? { blend: sub.blend } : {}), ...(sub.hidden || (p.hidden && sub === owner) ? { hidden: true } : {}),
-          ...(sub.states ? { states: Object.fromEntries(Object.entries(sub.states).map(([k, v]) => [k, renderShapes(v, style).svg])) } : {}),
+          ...(sub.states ? { states: Object.fromEntries(Object.entries(sub.states).map(([k, v]) => [k, draw(v).svg])) } : {}),
           ...(sub === owner ? { source: { component: spec, of: p.name, at, ...(p.pivot ? { pivot: p.pivot } : {}), ...(p.parent ? { parent: p.parent } : {}), ...textsOf(svgs) } } : { source: { of: p.name, ...textsOf(svgs) } }),
         });
       }
@@ -91,7 +94,7 @@ export function expandParts(parts, style) {
     }
     if (shapes !== undefined) {
       parametric++;
-      const drawn = renderShapes({ box, shapes }, style);
+      const drawn = draw({ box, shapes });
       missing.push(...drawn.missing);
       let stateSvgs;
       if (states !== undefined) {
@@ -99,8 +102,8 @@ export function expandParts(parts, style) {
         const list = Array.isArray(states) ? states.map(s => [s, null]) : Object.entries(states);
         for (const [state, own] of list) {
           if (!/^[a-z][a-zA-Z0-9]{0,23}$/.test(state)) throw new StudioError('bad-argument', `${p.name}: state "${state}" must be a short word (hover, pressed, on).`, { state });
-          if (own) stateSvgs[state] = renderShapes({ box: own.box ?? box, shapes: own.shapes }, style).svg;
-          else if (DERIVED_STATES.includes(state)) stateSvgs[state] = renderShapes({ box, shapes: deriveShapes(shapes, state, style) }, style).svg;
+          if (own) stateSvgs[state] = draw({ box: own.box ?? box, shapes: own.shapes }).svg;
+          else if (DERIVED_STATES.includes(state)) stateSvgs[state] = draw({ box, shapes: deriveShapes(shapes, state, style) }).svg;
           else throw new StudioError('bad-argument', `${p.name}: state "${state}" is derived only for ${DERIVED_STATES.join(', ')}; give its own { shapes } otherwise.`, { state });
         }
       }

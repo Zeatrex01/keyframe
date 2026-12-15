@@ -20,6 +20,11 @@ All notable changes to this project. The format follows
   `style_guide` and `draw_rig` list the lessons in play; an explicit `set` wins; saved guides are
   never changed. Gates no longer read the machine's learned library (`KS_LIBRARY` is pinned in
   `test/helpers/setup.js`). `src/art/learned-style.js`, gate `test/learned-style.test.js`.
+- The stages of a drawing: `draw_rig { stages: true }` also draws it the way an artist builds it,
+  draft (construction lines), shape (the forms in one grey), colour (flat fills) and detail (the
+  guide's finish), each as SVG and PNG in `<name>-stages/` with `strip.png`, the four side by side.
+  Drawn again from the drawing's shapes and components; a part given as finished SVG shows whole in
+  each. `src/art/stages.js`, `src/render/stages.js`, gate `test/stages.test.js`.
 
 - Limb weights: `paint_weights` takes `mode`. `hinge` keeps each link of a chain rigid and bends
   only in a band at each joint, so an arm or a leg folds at the elbow or knee and the wrist and

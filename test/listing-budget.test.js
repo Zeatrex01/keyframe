@@ -33,7 +33,9 @@ import { compactSchema } from '../src/mcp/describe.js';
 // two enums and a number with short hints, the rules in the description.
 // 2026-12-15: raised to 32,860 for export_art's `background` (the colour behind a clip's GIF): one
 // string with a two-word hint.
-const BUDGET_BYTES = 32860;
+// 2026-12-15: raised to 32,910 for draw_rig's `stages` (draft, shape, colour, detail written beside
+// the drawing): one boolean with a three-word hint.
+const BUDGET_BYTES = 32910;
 const SUMMARY_MAX = 220;      // one or two sentences
 
 test('the compact listing of the real tool set stays under budget', async () => {

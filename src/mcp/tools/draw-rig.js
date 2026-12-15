@@ -18,6 +18,8 @@ import { drawingSvg } from '../../render/compose-svg.js';
 import { rasterizeSvg } from '../../engine/svg.js';
 import { encodePng } from '../../render/png.js';
 import { readAseprite, asepriteDrawing } from '../../render/aseprite.js';
+import { drawStages } from '../../render/stages.js';
+import { STAGES } from '../../art/stages.js';
 
 const PART = {
   type: 'object', required: ['name', 'at'], additionalProperties: false,
@@ -144,12 +146,13 @@ With \`merge: true\` the parts are added to the drawing of the same name (a part
       resolution: { type: 'number', minimum: 0.25, maximum: 8, short: 'atlas px per unit (default 2)', description: 'Atlas pixels per rig unit. Default 2 (crisp at twice the rig size).' },
       as: { type: 'string', enum: ['rig', 'artboard'], short: 'rig (default) or artboard', description: 'rig (default): a skeleton to animate. artboard: a design that is never rigged (an icon set, a logo, a UI sheet): writes <name>.svg and <name>.png with the parts, no skeleton. A drawing keeps its kind when drawn again.' },
       restyle: { type: 'boolean', short: 'redraw with the current style guide', description: 'Redraw every part of the drawing that was drawn from shapes or a component with the current style guide (no parts needed). Parts given as SVG stay as they are.' },
+      stages: { type: 'boolean', short: 'also draw its stages', description: `Also draw the drawing's stages the way an artist builds it, ${STAGES.join(' → ')}: construction lines, the forms blocked in grey, flat colour, then the guide's finish. Each stage is written as SVG and PNG into <folder>/<name>-stages/ with strip.png, the four side by side: look at the strip. Parts given as finished SVG have no stages and show whole in each.` },
       merge: { type: 'boolean', short: 'add to the drawing (part by part)', description: 'Add these parts to the drawing of the same name (same name replaces in place, a new name goes in front) and keep the others. Default false: the parts are the whole drawing.' },
       aseprite: { type: 'object', required: ['file'], short: '{ file, layers? }: rig from Aseprite', description: 'Build from an Aseprite file in the project instead of parts: { file: "<x>.aseprite", layers?: { <layer>: { pivot: [x, y], parent: <layer>, physics } } }. Layers become parts, changing cels flipbooks, tags clips.',
         properties: { file: { type: 'string', short: '.aseprite file', description: 'Project-relative .aseprite or .ase file (read only).' } } },
     },
   },
-  run({ name, parts, folder = '', resolution, merge = false, restyle = false, as, aseprite }, { session }) {
+  run({ name, parts, folder = '', resolution, merge = false, restyle = false, as, aseprite, stages = false }, { session }) {
     const project = projectOf(session);
     if (aseprite && (parts || merge || restyle || as === 'artboard')) throw new StudioError('bad-argument', 'aseprite builds the whole rig from the file: leave out parts, merge, restyle and as.', {});
     if (aseprite && resolution !== undefined && !Number.isInteger(resolution)) throw new StudioError('bad-argument', 'With aseprite, resolution is a whole number of atlas pixels per pixel (1 to 8), so every pixel stays sharp.', { resolution });
@@ -206,6 +209,15 @@ With \`merge: true\` the parts are added to the drawing of the same name (a part
       fs.writeFileSync(abs.png, encodePng(rasterizeSvg(sheet.svg, { width: Math.max(1, Math.round(sheet.size[0] * res)), height: Math.max(1, Math.round(sheet.size[1] * res)) })));
     }
     fs.writeFileSync(abs.parts, `${JSON.stringify(built.document, null, 1)}\n`);
+    let staged = null;
+    if (stages) {
+      const out = drawStages({ name, sources: sourcesOf(built.document), style, resolution: built.document.resolution });
+      const stageDir = path.join(dirAbs, `${name}-stages`);
+      fs.mkdirSync(stageDir, { recursive: true });
+      for (const [file, bytes] of Object.entries(out.files)) fs.writeFileSync(path.join(stageDir, file), bytes);
+      staged = { folder: project.rel(stageDir), files: Object.keys(out.files), strip: project.rel(path.join(stageDir, 'strip.png')),
+        ...(out.whole.length ? { whole: out.whole } : {}) };
+    }
     let feed = null;
     try { feed = appendFeed(project.dir, feedEvents(project.rel(abs.parts), name, built.document, restyle ? built.document.parts : expanded.parts)).at(-1)?.seq ?? null; } catch { feed = null; }
     const states = built.document.parts.filter(p => p.states).map(p => `${p.name}: ${Object.keys(p.states).map(k => `${p.name}_${k}`).join(', ')}`);
@@ -222,6 +234,7 @@ With \`merge: true\` the parts are added to the drawing of the same name (a part
       ...(expanded.parametric && style.lessons?.length ? { lessons: style.lessons.map(l => `${l.setting} ${l.to} (${l.technique}${l.source ? `: ${l.source}` : ''})`) } : {}),
       ...(expanded.missing.length ? { notInFont: expanded.missing } : {}),
       ...(feed ? { feed } : {}),
+      ...(staged ? { stages: staged } : {}),
       ...(Object.keys(backups).length ? { backups } : {}),
       ...(kind === 'rig' && previous ? { keptClips: Object.keys(built.skeleton.animations) } : {}),
       ...(dropped.length ? { dropped } : {}),

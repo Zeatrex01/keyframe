@@ -845,6 +845,7 @@ With `merge: true` the parts are added to the drawing of the same name (a part w
 | `resolution` | number (≥ 0.25, ≤ 8) | Atlas pixels per rig unit. Default 2 (crisp at twice the rig size). |
 | `as` | `rig` \\| `artboard` | rig (default): a skeleton to animate. artboard: a design that is never rigged (an icon set, a logo, a UI sheet): writes <name>.svg and <name>.png with the parts, no skeleton. A drawing keeps its kind when drawn again. |
 | `restyle` | boolean | Redraw every part of the drawing that was drawn from shapes or a component with the current style guide (no parts needed). Parts given as SVG stay as they are. |
+| `stages` | boolean | Also draw the drawing's stages the way an artist builds it, draft → shape → colour → detail: construction lines, the forms blocked in grey, flat colour, then the guide's finish. Each stage is written as SVG and PNG into <folder>/<name>-stages/ with strip.png, the four side by side: look at the strip. Parts given as finished SVG have no stages and show whole in each. |
 | `merge` | boolean | Add these parts to the drawing of the same name (same name replaces in place, a new name goes in front) and keep the others. Default false: the parts are the whole drawing. |
 | `aseprite` | object | Build from an Aseprite file in the project instead of parts: { file: "<x>.aseprite", layers?: { <layer>: { pivot: [x, y], parent: <layer>, physics } } }. Layers become parts, changing cels flipbooks, tags clips. |
 
