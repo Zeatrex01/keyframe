@@ -9,7 +9,7 @@
 //   stack@<s>x.png + .json     a sprite stack: the slices of the parts with a height band, bottom
 //                              first, and turn@<s>x.png + .json, the stack pre-turned to N angles
 //   clip-<anim>/               an animation as a PNG sequence and a sheet with its frame times,
-//                              for engines without a skeletal runtime
+//                              for engines without a skeletal runtime, and clip-<anim>.gif to show it
 //
 // Pure: returns the files as { path: bytes | text }; the tool writes them. Rasterised with the
 // studio's own renderer, no browser and no dependency.
@@ -22,6 +22,7 @@ import { StudioError } from '../shared/errors.js';
 import { clipLoops, loopAnswer } from '../engine/loops.js';
 import { stackSlices, turnFrames } from './stack.js';
 import { OVERSAMPLE, pixelOptions, findPalette, toPixelArt, hexOf } from './pixel.js';
+import { encodeGif } from './gif.js';
 
 const r2 = v => Math.round(v * 100) / 100;
 export const EXPORT_KINDS = Object.freeze(['parts', 'sheet', 'svg', 'stack', 'clip']);
@@ -202,10 +203,12 @@ function stackFiles(doc, s, tag, turns, padding, maxSide = MAX_STRIP_SIDE) {
  *
  * With `pixel` (src/render/pixel.js) the frames are pixel art: `size` pixels square before the
  * blow-up, every frame on one palette (the given one, or one found across all the frames).
+ * The frames also come as one animated GIF (src/render/gif.js), clear where the clip is clear, or on
+ * `background` (#rrggbb).
  * @param {{ json: object, atlasText: string, pages: object, animation: string, fps?: number, size?: number, padding?: number, loop?: boolean,
- *   pixel?: object, palette?: number[][] }} input  palette: the colours to use (an export's shared palette)
+ *   pixel?: object, palette?: number[][], background?: string }} input  palette: the colours to use (an export's shared palette)
  */
-export async function exportClip({ json, atlasText, pages, animation, fps = 24, size = 256, padding = 2, loop: asked, pixel, palette: shared }) {
+export async function exportClip({ json, atlasText, pages, animation, fps = 24, size = 256, padding = 2, loop: asked, pixel, palette: shared, background }) {
   const px = pixel ? pixelOptions(pixel) : null;
   if (px && size * OVERSAMPLE > 4096) throw new StudioError('bad-argument', 'Pixel-art frames are drawn small: `size` is at most 1024.', { size });
   const clip = json.animations?.[animation];
@@ -251,6 +254,8 @@ export async function exportClip({ json, atlasText, pages, animation, fps = 24, 
   const { at, image } = packSheetGrid(frames.map(f => f.image), cols, padding);
   const pivot = { x: r2(origin[0] / size), y: r2(origin[1] / size) };
   files[`clip-${animation}@sheet.png`] = encodePng(image);
+  // The same frames as one animated GIF, to show the clip anywhere (chat, page, issue).
+  files[`clip-${animation}.gif`] = encodeGif(frames.map(f => f.image), { frameMs, loop, ...(background !== undefined ? { background } : {}) });
   files[`clip-${animation}@sheet.json`] = `${JSON.stringify({
     frames: Object.fromEntries(frames.map((f, i) => [`${animation}_${String(i).padStart(4, '0')}`, { frame: { x: at[i][0], y: at[i][1], w: size, h: size }, rotated: false, trimmed: false, spriteSourceSize: { x: 0, y: 0, w: size, h: size }, sourceSize: { w: size, h: size }, pivot, duration: frameMs }])),
     meta: { app: 'Keyframe Studio', image: `clip-${animation}@sheet.png`, size: { w: image.width, h: image.height }, fps, frames: frames.length, loop, origin: { x: origin[0], y: origin[1] }, scale: r2(k),

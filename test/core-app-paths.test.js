@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { APP_NAME, resolvePaths, userDataBase } from '../src/core/app-paths.js';
+import { presenceFile } from '../src/core/presence.js';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const scratch = path.join(os.tmpdir(), 'kf-app-paths-never-created');
@@ -67,4 +68,13 @@ test('each platform has its per-user data base', () => {
 test('the result is frozen', () => {
   const p = resolvePaths({ env: {} });
   assert.ok(Object.isFrozen(p));
+});
+
+test('in a source checkout, the machine-local files beside the config stay out of git', () => {
+  const ignored = new Set(fs.readFileSync(path.join(REPO_ROOT, '.gitignore'), 'utf8').split(/\r?\n/).map(l => l.trim()));
+  const { configFile } = resolvePaths({ env: {} });
+  for (const file of [configFile, presenceFile(configFile)]) {
+    assert.equal(path.dirname(file), REPO_ROOT);
+    assert.ok(ignored.has(path.basename(file)), `${path.basename(file)} holds absolute paths and is in .gitignore`);
+  }
 });

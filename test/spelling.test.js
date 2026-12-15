@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TEXT = new Set(['.js', '.mjs', '.cjs', '.json', '.md', '.html', '.css', '.gd', '.cfg', '.cmd', '.yml', '.txt', '']);
 const SKIP = new Set(['node_modules', '.git', '.claude', 'fixtures', 'fonts']);
+// The packager's output (ignored by git) carries Node's own LICENSE and a copy of the add-on.
+const BUILT = path.join(ROOT, 'dist');
 // Built from parts so this file stays free of the spelling it bans.
 const BRITISH = new RegExp('licen' + 'ce', 'i');
 // The one place the old spelling is still read: the add-on's command-line flag keeps its alias.
@@ -18,6 +20,7 @@ function walk(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (SKIP.has(entry.name)) continue;
     const full = path.join(dir, entry.name);
+    if (full === BUILT) continue;
     if (entry.isDirectory()) walk(full, out);
     else if (TEXT.has(path.extname(entry.name)) && fs.statSync(full).size < 2_000_000) out.push(full);
   }

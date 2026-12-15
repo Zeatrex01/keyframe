@@ -9,6 +9,8 @@ node_modules/
 
 # Machine-local configuration (absolute paths, per-PC clients, credentials).
 studio.config.json
+# The last outside MCP client, written beside the config (src/core/presence.js).
+client.json
 .mcp.json
 .codex/
 .claude/settings.local.json
