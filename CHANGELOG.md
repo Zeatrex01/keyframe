@@ -7,6 +7,14 @@ All notable changes to this project. The format follows
 
 ### Added
 
+- Vehicles with swappable body kits: `component: { component: "vehicle", body, color, kit, ride }`
+  draws a car in side view, measured at 1 unit = 1 cm, in ten bodies (sedan, hatch, coupe, wagon,
+  suv, pickup, van, classic, muscle, gt). Each kind of kit is one slot whose options are
+  attachments: front and rear bumper (stock, sport, race, offroad, chrome), skirt, flares, hood,
+  spoiler, roof, decal, exhaust, rims (seven) and glass. Every kit is drawn to the landmarks of the
+  body it goes on (arches, sill, deck, roof), so any kit fits any body and a game swaps a part by
+  switching one attachment; `ride` lowers or lifts the body on its wheels. `src/art/vehicle.js`,
+  gate `test/vehicle.test.js`.
 - Show and choose: `style_guide { compare: { file, options } }` draws one sample in 2-4 style
   directions, numbered side by side, without changing the guide; `lock: true` makes the pick the
   project's style (later `preset` and `set` are refused with `style-locked` until `unlock: true`).

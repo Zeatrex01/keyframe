@@ -93,6 +93,15 @@ A part is drawn one of three ways, cheapest first:
    `cuisses`, `greaves`, `sabatons` (`metal`, `trim`, `leather`). Armour hides the cloth under it, a
    helmet hides hair and hats, a hat hides a cap, a mask hides facial hair; `bulk` (0.75 to 1.4)
    slims or broadens the body and everything worn follows.
+   A `vehicle` is a car in side view facing right, measured at 1 unit = 1 cm, its origin on the
+   ground under its middle: `{ component: "vehicle", body: "sedan", color: "#d8443a", kit: {
+   bumperF: "sport", spoiler: "wing", rims: "deep", decal: "stripes" }, ride: -4 }`. Bodies:
+   sedan, hatch, coupe, wagon, suv, pickup, van, classic, muscle, gt. Every kind of body kit is one
+   slot (`bumperF`, `bumperR`, `skirt`, `flares`, `hood`, `spoiler`, `roof`, `decal`, `exhaust`,
+   `rims` on both wheels, `glass`) whose options are attachments `<part>_<option>`; a slot set to
+   `none` is drawn hidden. Kits are drawn to the body's own arches, sill, deck and roof, so any kit
+   fits any body. The body part carries the rest, so `ride` (or a clip moving it) lowers the car on
+   its wheels, and the wheels turn at their hubs.
    `build: kid | adult` is a full body standing, with legs, for when the owner asks
    for one (`h`, `skin`, `shirt`, `pants`, `hair`, `shoes`, `sleeves: long`, and `prefix` for a
    second figure in one drawing).
