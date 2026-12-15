@@ -1,8 +1,10 @@
 // Quality measures for the art critique (src/art/critique-art.js) that hold in any style. The
 // other checks ask whether a drawing follows its style guide; these ask whether it will work.
 //
-//   joints  a part that turns must turn on its own art, on a point its parent covers too, or it
-//           swings around a far hinge, or opens a gap at the joint, the first time it moves
+//   joints  a part that turns on a joint of its own (off its centre, not where its parent turns)
+//           must turn on art: a pivot no art covers swings it around a hinge in the air, and one
+//           its parent (or nothing else the parent carries) covers opens a gap the first time it
+//           moves. A head turning on the neck below its own art is fine: the body covers it.
 //   values  a drawing that is nearly one value (light to dark) reads as a blob in greyscale, at a
 //           distance or small, whatever its colours
 //
@@ -53,18 +55,30 @@ export function qualityFindings(doc, add) {
   const byName = new Map(doc.parts.map(p => [p.name, p]));
   const art = p => !p.hidden && p.blend !== 'additive' && p.blend !== 'screen' && Array.isArray(p.at) && Array.isArray(p.size);
   // joints
+  const same = (a, b) => Array.isArray(a) && Array.isArray(b) && Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.5;
+  // The art drawn at a parent: the parent and the other parts it carries (a sash on a body, a bun on
+  // a head), since a joint hidden under any of them opens no visible gap.
+  const carried = (q, p) => [q, ...doc.parts.filter(o => o.parent === q.name && o !== p)].filter(art);
+  const ancestors = p => { const out = []; for (let q = byName.get(p.parent), n = 0; q && n < 64; n++, q = byName.get(q.parent)) out.push(q); return out; };
   for (const p of doc.parts) {
     const q = p.parent ? byName.get(p.parent) : null;
     if (!art(p) || !Array.isArray(p.pivot)) continue;
+    // A part with no parent, or one that turns where its parent turns (a face, hair or a mouth riding
+    // on a head), has no joint of its own to judge.
+    if (!q || same(p.pivot, q.pivot)) continue;
+    // A part turning on its own centre turns in place (an eye, a wheel): it has no joint either.
+    if (Math.hypot(p.pivot[0] - p.at[0], p.pivot[1] - p.at[1]) <= 0.1 * Math.max(...p.size)) continue;
     const at = `(${r1(p.pivot[0])}, ${r1(p.pivot[1])})`;
-    // A pivot on the part's own centre turns it in place (an eye, a wheel): only a joint off the
-    // centre has to sit on the art.
-    const offCentre = Math.hypot(p.pivot[0] - p.at[0], p.pivot[1] - p.at[1]) > 0.1 * Math.max(...p.size);
-    if (offCentre && !covers(p, p.pivot, cache)) {
-      add('joints', 'warn', p.name, `turns on a point off its own art ${at}: it swings around a far hinge instead of turning at the joint.`, 'put the pivot on the art where the part joins its parent (the shoulder end of an arm, the hip end of a leg), or extend the art over it.');
+    const own = covers(p, p.pivot, cache);
+    // A pivot on nothing at all: neither the part nor anything carrying it is drawn there. (A head
+    // that turns on the neck, below its own art, is fine: the body covers the joint.)
+    if (!own && !ancestors(p).some(a => carried(a, p).some(r => covers(r, p.pivot, cache)))) {
+      add('joints', 'warn', p.name, `turns on a point no art covers ${at}, neither its own nor what carries it: it swings around a hinge in the air.`, 'put the pivot where the part joins its parent (the shoulder end of an arm, the hip end of a leg), on art both of them cover.');
       continue;
     }
-    if (q && art(q) && !covers(q, p.pivot, cache)) add('joints', 'warn', p.name, `joins ${q.name} at a point ${q.name} does not cover ${at}: a gap opens at the joint as soon as ${p.name} turns.`, `overlap the two at the joint: extend ${q.name}'s art over the pivot (round its end), or move the pivot onto ${q.name}.`);
+    // A pivot on the part's own art that its parent (or what else it carries) does not
+    // reach: the two come apart as it turns.
+    if (own && art(q) && !carried(q, p).some(r => covers(r, p.pivot, cache))) add('joints', 'warn', p.name, `joins ${q.name} at a point ${q.name} does not cover ${at}: a gap opens at the joint as soon as ${p.name} turns.`, `overlap the two at the joint: extend ${q.name}'s art over the pivot (round its end), or move the pivot onto ${q.name}.`);
   }
   // values: luminance of every part's opaque pixels, weighted by the area they stand for
   const shown = doc.parts.filter(art);

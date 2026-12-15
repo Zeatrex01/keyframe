@@ -31,8 +31,9 @@ Next: one joint test session on real work, every tool run headless and its outpu
 Nothing new is started before it; what it finds is fixed first.
 
 Not planned (2026-12-15): 3D; posing by hand on the stage and the vector editor in the page
-(Phase 4b's "Later"); a live engine link (the Godot export of Phase 2b stays); Phase 5's app
-restyle, which is UI work; fixing motion to match a reference until the toolset is tested. The
+(Phase 4b's "Later"); a live engine link (the Godot export of Phase 2b stays); fixing motion
+to match a reference until the toolset is tested. Phase 5's app restyle is UI work and is not part
+of this phase. The
 phases below are the earlier plan; where they conflict with this section, this section wins.
 
 ## Direction: an AI-assisted animation studio in phases (decided 2026-11-24)

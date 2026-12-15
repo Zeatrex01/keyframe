@@ -138,7 +138,12 @@ play frames) and `godot/keyframe_stack.gd`, the Godot node that piles the strip,
 - **states**: hover, pressed or disabled looks that change too little of the part to be seen;
 - **contrast**: parts with no outline that melt into the surface colour;
 - **text**: text cut off by the part's edge, spilling out of its shape, off the middle of it, or set
-  much smaller than asked to fit.
+  much smaller than asked to fit;
+- **joints** (any style): a part that turns on a point no art covers, or on a point its parent
+  (and nothing else the parent carries) does not cover, so it swings around a hinge in the air or
+  opens a gap as soon as it turns;
+- **values** (any style): a drawing of nearly one value, light to dark, that reads as one shape
+  small or in greyscale.
 
 It answers with an image to look at: the whole drawing assembled, then every part and state side
 by side, named (also saved as `.keyframe/art/<name>-sheet.png`). This is how a drawing with no clip
@@ -161,6 +166,11 @@ Scales are pixels per rig unit (`[1, 2, 3]`), or `pixels` sets the longest side.
 rasterised by the studio's own renderer, with no browser and no dependency.
 
 ## The boundary
+
+Since 2026-12-15 every drawing step also runs headless (`docs/concept.md`): `draw_rig { stages }`
+draws the stages from draft to detail, `draw_rig { remove }` takes parts out, `png` parts take the
+artist's own pictures (whole, or cut from one sheet with `crop`), and `export_art` writes a clip as
+an animated GIF. A full vector editor in the page is no longer planned.
 
 In 0.0.1: everything above, and the live Draw board (each part traced as the AI draws it, with
 replay, speed and an instant mode; the owner moves, scales, re-pivots and re-parents parts).
