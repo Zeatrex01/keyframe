@@ -1,0 +1,95 @@
+// One project, no MCP setup: `keyframe skill <folder>` writes <folder>/.claude/skills/keyframe/SKILL.md,
+// a skill Claude Code loads when it is started in that folder. It teaches the agent to call the
+// studio's tools one at a time from the shell (`keyframe run`, tools/cli.js), pinned to that folder,
+// with the exact command for this install, so nothing has to be on PATH and no server is registered.
+//
+// An existing skill file is backed up before it is replaced; the same text again changes nothing.
+//
+// Node-only (layer `core`).
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { StudioError } from '../shared/errors.js';
+
+export const SKILL_FILE = path.join('.claude', 'skills', 'keyframe', 'SKILL.md');
+
+/**
+ * The command that runs one tool, for this install: the app's keyframe.cmd (stable across updates),
+ * or this checkout's tools/keyframe.js on the Node that runs now.
+ * @param {string} root the studio's checkout
+ * @param {{ appRoot?: string|null, execPath?: string }} [options]
+ */
+export function runCommand(root, { appRoot = null, execPath = process.execPath } = {}) {
+  if (appRoot) return `"${path.win32.join(appRoot, 'keyframe.cmd')}" run`;
+  return `"${execPath}" "${path.join(root, 'tools', 'keyframe.js')}" run`;
+}
+
+/**
+ * The skill's text for one project folder.
+ * @param {string} run the command from runCommand
+ * @param {string} dir the project folder (absolute)
+ */
+export function skillText(run, dir) {
+  const call = `${run} <tool> --project "${dir}"`;
+  return `---
+name: keyframe
+description: Draw, animate, check and export 2D rigs (characters, creatures, props, UI) with Keyframe Studio from the shell, with no MCP setup and no studio window. Use when asked to draw a figure or UI art, animate it (idle, walk, wave, hit...), look at its frames, or export it as PNG parts, a sprite sheet, a GIF, SVG, a web player or a Godot scene.
+---
+
+# Keyframe Studio from the shell
+
+Each studio tool runs once per command, on this project folder:
+
+    ${call} --args @args.json [--out picture.png]
+
+In PowerShell, put \`&\` before the command.
+
+- \`${run} list --project "${dir}"\`: every tool, with when to use it.
+- \`help\` with \`{"tool":"<name>"}\`: one tool's full contract and an example call that works. Read it before the first call of a tool.
+- Arguments are one JSON object. Write it to a file and pass \`--args @that-file.json\`: JSON typed inline breaks on shell quoting. Keep those files outside the project folder, or delete them after.
+- The answer is JSON on stdout. Exit code 0: done. 1: the tool refused; its \`error\` carries a \`fix\` and a working \`example\`. 2: the command line was wrong.
+- A tool that shows a picture writes it as a PNG (\`--out\`, or \`<tool>.png\` in the project folder). Open the PNG and look at it before saying anything about how a drawing or a motion looks.
+
+## The usual path
+
+1. \`start_here\`: what the project holds and what to do next.
+2. \`style_guide\`: read or set the project's art direction. Follow the style the project already has; do not impose one.
+3. \`draw_rig\`: draw a figure or UI parts as a rig of parts and bones. The \`<name>.png\` it writes is the texture sheet (the parts packed apart), not the figure: run \`critique_art\`, whose picture is the drawing assembled, and look at that.
+4. \`brief\`, then \`write_animation\`: state the motion, then write it as keys. \`set_curves\` for easing, \`add_effect\` for effects.
+5. \`see_animation\` (look at the frames), \`critique_animation\`, \`check_skeleton\` (the runtime check).
+6. \`export_art\`: PNG parts with pivots, a sprite sheet with its JSON, SVG, a clip as PNG frames, a sheet and a GIF, a web player. \`export_godot\` for Godot.
+
+\`list_history\` and \`restore_file\` undo a change.
+
+## Rules
+
+- The tools never overwrite the files they read: results are new files (a delivery such as \`<name>_v2.json\`, an export folder), and replaced files are backed up first.
+- Done means seen: a drawing or a motion is finished only after you opened the picture a tool wrote and it looks right.
+- With the MCP server set up (\`keyframe setup\`) the same tools are served directly; this skill is the path without it.
+`;
+}
+
+/**
+ * Write (or update) the skill in <dir>/.claude/skills/keyframe/SKILL.md.
+ * @param {string} dir
+ * @param {string} text
+ * @returns {{ file: string, backup: string|null, changed: boolean }}
+ */
+export function addSkill(dir, text, now = new Date()) {
+  const abs = path.resolve(dir);
+  try { if (!fs.statSync(abs).isDirectory()) throw new Error(); } catch { throw new StudioError('not-a-folder', `There is no folder at ${abs}.`, { dir: abs }); }
+  const file = path.join(abs, SKILL_FILE);
+  let old = null;
+  try { old = fs.readFileSync(file, 'utf8'); } catch { /* none yet */ }
+  if (old === text) return { file, backup: null, changed: false };
+  let backup = null;
+  if (old !== null) {
+    backup = `${file}.keyframe-backup-${now.toISOString().replace(/[:.]/g, '-')}`;
+    fs.copyFileSync(file, backup);
+  }
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, text);
+  fs.renameSync(tmp, file);
+  return { file, backup, changed: true };
+}

@@ -7,6 +7,8 @@
 //                               folder, without one it follows the project open in the studio page
 //   keyframe setup [folder]     write the folder's .mcp.json, so `claude` started there has the
 //                               studio's tools for that folder (default: this folder)
+//   keyframe skill [folder]     write the folder's .claude/skills/keyframe/SKILL.md, so `claude`
+//                               started there runs the tools from the shell, with no MCP setup
 //   keyframe run <tool> [...]   call one tool once (tools/cli.js), on this folder
 //   keyframe help | --version
 //
@@ -27,6 +29,7 @@ export const HELP = `Keyframe Studio
   keyframe mcp [folder]       run the MCP server for an AI client (Claude Code, Claude Desktop, Codex...)
                               with a folder: works on that folder; without: on the project open in the studio
   keyframe setup [folder]     make \`claude\` started in that folder use the studio on it (writes .mcp.json)
+  keyframe skill [folder]     give \`claude\` started in that folder a skill to run the tools without MCP
   keyframe run <tool> [...]   call one studio tool once on this folder (keyframe run list shows them)
   keyframe help | --version
 `;
@@ -36,7 +39,7 @@ export const HELP = `Keyframe Studio
  * @param {string[]} argv the words after `keyframe`
  * @param {string} cwd
  * @param {{ packaged?: boolean }} [options] the installed app opens the studio in app mode (it stops once its page is closed)
- * @returns {{ kind: 'help'|'version' } | { kind: 'error', message: string } | { kind: 'setup', dir: string }
+ * @returns {{ kind: 'help'|'version' } | { kind: 'error', message: string } | { kind: 'setup'|'skill', dir: string }
  *   | { kind: 'run', script: string, args: string[] }}
  */
 export function planCommand(argv, cwd = process.cwd(), { packaged = false } = {}) {
@@ -53,6 +56,10 @@ export function planCommand(argv, cwd = process.cwd(), { packaged = false } = {}
   if (first === 'setup') {
     if (rest.length > 1) return { kind: 'error', message: 'keyframe setup takes one folder at most.' };
     return { kind: 'setup', dir: folder(rest[0] ?? '.') };
+  }
+  if (first === 'skill') {
+    if (rest.length > 1) return { kind: 'error', message: 'keyframe skill takes one folder at most.' };
+    return { kind: 'skill', dir: folder(rest[0] ?? '.') };
   }
   if (first === 'run') {
     if (!rest.length) return { kind: 'error', message: 'keyframe run needs a tool name (keyframe run list shows them).' };
@@ -78,6 +85,15 @@ async function main() {
       process.stdout.write(`${done.changed ? 'Wrote' : 'Already set:'} ${done.file}${done.backup ? `\n  the old file is kept as ${done.backup}` : ''}\n\n`
         + `Next: start Claude Code in that folder (cd "${plan.dir}" then claude) and approve "keyframe-studio" when it asks.\n`
         + 'It works on this folder; open the studio (keyframe) to watch it live.\n');
+    } catch (err) { process.stderr.write(`${err.message}\n`); process.exitCode = 1; }
+    return;
+  }
+  if (plan.kind === 'skill') {
+    const { addSkill, runCommand, skillText } = await import('../src/core/project-skill.js');
+    try {
+      const done = addSkill(plan.dir, skillText(runCommand(root, { appRoot }), plan.dir));
+      process.stdout.write(`${done.changed ? 'Wrote' : 'Already set:'} ${done.file}${done.backup ? `\n  the old file is kept as ${done.backup}` : ''}\n\n`
+        + `Next: start Claude Code in that folder (cd "${plan.dir}" then claude); it runs the studio's tools from the shell.\n`);
     } catch (err) { process.stderr.write(`${err.message}\n`); process.exitCode = 1; }
     return;
   }

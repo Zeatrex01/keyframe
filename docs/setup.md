@@ -35,6 +35,11 @@ run `keyframe setup` in that folder (or `keyframe setup <folder>`). It writes th
 `.mcp.json` with the studio pinned to that folder, keeping anything already there (with a
 backup). Start `claude` in the folder and approve `keyframe-studio` when it asks.
 
+**No MCP at all.** `keyframe skill` in a folder (or `keyframe skill <folder>`) writes
+`.claude/skills/keyframe/SKILL.md` there instead: a skill that teaches `claude` started in that
+folder to call the studio's tools one at a time from the shell, pinned to that folder, with the
+exact command for this install. Nothing is registered anywhere else.
+
 Whichever way it connects, the top bar names the AI as soon as it calls a tool ("Claude Code ·
 connected"). If it works on a folder other than the one open in the page, a line under the bar
 says so, with **Open it**.
@@ -61,6 +66,7 @@ The first session, step by step: [`getting-started.md`](getting-started.md).
 | `keyframe <folder>` | open the studio on that folder (`keyframe .` for the one you are in) |
 | `keyframe mcp [folder]` | the MCP server for an AI client; with a folder it works on that folder, without one on the project open in the studio |
 | `keyframe setup [folder]` | make `claude` started in that folder use the studio on it (writes `.mcp.json`) |
+| `keyframe skill [folder]` | give `claude` started in that folder a skill to run the tools from the shell, without MCP (writes `.claude/skills/keyframe/SKILL.md`) |
 | `keyframe run <tool> [...]` | call one studio tool once on this folder (`keyframe run list` shows them) |
 
 The Windows app puts `keyframe` on your PATH (open a new terminal after installing). From source,
