@@ -29,14 +29,19 @@ export const LEARNING = [
 /**
  * @typedef {{ id: string, family: string, name: string, summary: string, when: string,
  *   rules: string[], numbers?: Record<string, number|number[]|string>, studio?: string[],
- *   check: string[], sources?: string[], related?: string[] }} Technique
+ *   check: string[], sources?: string[], related?: string[],
+ *   preset?: string, settings?: Record<string, string> }} Technique
+ *
+ * `preset`: the style preset that makes this look; `settings`: which of the card's number names is
+ * which guide setting (group.key). A learned number named either way changes the guide the next
+ * time that preset starts one (art/learned-style.js).
  */
 
 /** @type {Technique[]} */
 export const TECHNIQUES = [
   // ---- look ----
   {
-    id: 'clean', family: 'look', name: 'Clean (the default look)',
+    id: 'clean', family: 'look', name: 'Clean (the default look)', preset: 'clean',
     summary: 'Flat fills, a thin edge a shade darker than each fill, gentle radii, one soft top light.',
     when: 'Interfaces, icons, props and any project that has not chosen a look.',
     rules: [
@@ -50,7 +55,7 @@ export const TECHNIQUES = [
     related: ['cartoon'],
   },
   {
-    id: 'cartoon', family: 'look', name: 'Cartoon shape language',
+    id: 'cartoon', family: 'look', name: 'Cartoon shape language', preset: 'casual-game',
     summary: 'Characters and props designed from one dominant shape: round for friendly, square for solid, triangle for sharp or dangerous.',
     when: 'Designing a character, a creature or a prop so its personality reads from the silhouette.',
     rules: [
@@ -68,7 +73,8 @@ export const TECHNIQUES = [
     related: ['silhouette', 'proportions-character'],
   },
   {
-    id: 'anime-cel', family: 'look', name: 'Anime cel shading',
+    id: 'anime-cel', family: 'look', name: 'Anime cel shading', preset: 'anime-cel',
+    settings: { shadowBand: 'cel.shadow', shadow: 'cel.shadow', deep: 'cel.deep', highlight: 'cel.highlight', rim: 'cel.rim', strength: 'cel.strength', tint: 'cel.tint' },
     summary: 'Hard-edged shadow bands on a flat base, shadows that shift hue, bright faces, high-contrast eyes.',
     when: 'Anime characters and any drawing that should look hand-coloured in cel style.',
     rules: [
@@ -87,7 +93,8 @@ export const TECHNIQUES = [
     related: ['proportions-anime', 'volume-light'],
   },
   {
-    id: 'papercraft', family: 'look', name: 'Cut paper and papercraft',
+    id: 'papercraft', family: 'look', name: 'Cut paper and papercraft', preset: 'papercraft',
+    settings: { lift: 'paper.lift', liftAlpha: 'paper.liftAlpha', edge: 'paper.edge', grain: 'paper.grain', cut: 'paper.cut' },
     summary: 'Flat paper pieces with no outline, each casting a small soft shadow on the one below; optional white die-cut border, grain, scissor facets and folds.',
     when: 'Storybook, craft or paper-world looks; stickers.',
     rules: [

@@ -16,3 +16,14 @@ if (!process.env.KS_CONFIG) {
   process.env.KS_CONFIG = join(folder, 'studio.config.json');
   process.on('exit', () => { try { rmSync(folder, { recursive: true, force: true }); } catch { /* left to the OS */ } });
 }
+
+// Nor the owner's learned library (motions, technique lessons): a lesson learned on this machine
+// would otherwise change what a gate draws.
+if (!process.env.KS_LIBRARY) {
+  const { mkdtempSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const folder = mkdtempSync(join(tmpdir(), 'kf-library-'));
+  process.env.KS_LIBRARY = folder;
+  process.on('exit', () => { try { rmSync(folder, { recursive: true, force: true }); } catch { /* left to the OS */ } });
+}

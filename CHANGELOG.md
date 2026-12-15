@@ -14,6 +14,12 @@ All notable changes to this project. The format follows
 - `keyframe skill [folder]` writes a Claude Code skill into one project folder that runs the
   studio's tools from the shell (`keyframe run`), pinned to that folder, with no MCP setup.
   `src/core/project-skill.js`, gate `test/project-skill.test.js`.
+- Lessons reach the drawing: a number learned on a look card (`style_guide { learn }`) that names
+  a guide setting (a dotted path such as `cel.shadow`, or a name the card maps, such as anime-cel's
+  `shadowBand`) changes the next guide made from that card's preset, and so the next drawing.
+  `style_guide` and `draw_rig` list the lessons in play; an explicit `set` wins; saved guides are
+  never changed. Gates no longer read the machine's learned library (`KS_LIBRARY` is pinned in
+  `test/helpers/setup.js`). `src/art/learned-style.js`, gate `test/learned-style.test.js`.
 
 - Limb weights: `paint_weights` takes `mode`. `hinge` keeps each link of a chain rigid and bends
   only in a band at each joint, so an arm or a leg folds at the elbow or knee and the wrist and

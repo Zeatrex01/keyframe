@@ -219,6 +219,7 @@ With \`merge: true\` the parts are added to the drawing of the same name (a part
       size: [built.skeleton.skeleton.width, built.skeleton.skeleton.height],
       ...(merge ? { drawing: built.document.parts.map(p => p.name) } : {}),
       ...(expanded.parametric ? { style: style.name } : {}),
+      ...(expanded.parametric && style.lessons?.length ? { lessons: style.lessons.map(l => `${l.setting} ${l.to} (${l.technique}${l.source ? `: ${l.source}` : ''})`) } : {}),
       ...(expanded.missing.length ? { notInFont: expanded.missing } : {}),
       ...(feed ? { feed } : {}),
       ...(Object.keys(backups).length ? { backups } : {}),
