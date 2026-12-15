@@ -33,7 +33,7 @@ export function skillText(run, dir) {
   const call = `${run} <tool> --project "${dir}"`;
   return `---
 name: keyframe
-description: Draw, animate, check and export 2D rigs (characters, creatures, props, UI) with Keyframe Studio from the shell, with no MCP setup and no studio window. Use when asked to draw a figure or UI art, animate it (idle, walk, wave, hit...), look at its frames, or export it as PNG parts, a sprite sheet, a GIF, SVG, a web player or a Godot scene.
+description: Draw, animate, check and export 2D art and rigs (characters, creatures, buildings, vehicles, props, UI) as game assets with Keyframe Studio from the shell, with no MCP setup and no studio window. Use when asked to draw a figure or UI art, animate it (idle, walk, wave, hit...), look at its frames, or export it as PNG parts, a sprite sheet, a GIF, SVG, a web player or a Godot scene.
 ---
 
 # Keyframe Studio from the shell
@@ -50,14 +50,46 @@ In PowerShell, put \`&\` before the command.
 - The answer is JSON on stdout. Exit code 0: done. 1: the tool refused; its \`error\` carries a \`fix\` and a working \`example\`. 2: the command line was wrong.
 - A tool that shows a picture writes it as a PNG (\`--out\`, or \`<tool>.png\` in the project folder). Open the PNG and look at it before saying anything about how a drawing or a motion looks.
 
-## The usual path
+## First: the project's style, chosen by the person
 
-1. \`start_here\`: what the project holds and what to do next.
-2. \`style_guide\`: read or set the project's art direction. Follow the style the project already has; do not impose one.
-3. \`draw_rig\`: draw a figure or UI parts as a rig of parts and bones. The \`<name>.png\` it writes is the texture sheet (the parts packed apart), not the figure: run \`critique_art\`, whose picture is the drawing assembled, and look at that.
-4. \`brief\`, then \`write_animation\`: state the motion, then write it as keys, or start from a ready-made one (\`starter\`: idle, walk, run, jump, wave, punch) and refine it. \`set_curves\` for easing, \`add_effect\` for effects.
-5. \`see_animation\` (look at the frames), \`critique_animation\`, \`check_skeleton\` (the runtime check).
-6. \`export_art\`: PNG parts with pivots, a sprite sheet with its JSON, SVG, a clip as PNG frames, a sheet and a GIF, a web player. \`export_godot\` for Godot.
+Before any other drawing in a project, the person chooses its style. Skip this only when \`style_guide\` answers with \`locked\` (it was chosen already).
+
+1. \`start_here\`, then \`style_guide\` (no arguments): if the answer has \`locked\`, the style is set; go to the next section.
+2. Draw one small sample of what the project is about (a figure, a building, a car) with \`draw_rig\`.
+3. \`style_guide\` with \`compare: { file: "<sample>.parts.json", options: [{ preset }, { preset }, { preset, set }] }\`: the sample in 2-4 style directions, numbered side by side (\`.keyframe/art/<sample>-styles.png\`).
+4. Show that picture to the person and ask which one (a number, or what to change). **Stop and wait for the answer.**
+5. \`style_guide\` with the chosen \`preset\` and \`set\` and \`lock: true\`. From now on every drawing, animation and export in this project uses that style. Never change it on your own: \`preset\` and \`set\` are refused until the person asks for a change (\`unlock: true\`).
+
+## Drawing anything (a character, a building, a vehicle, a prop, UI)
+
+1. Draw 2-3 rough directions of the subject (different shapes or compositions; \`draw_rig\` each under its own name, \`stages: true\`).
+2. \`critique_art\` with \`file\` the first and \`options\` the others: all of them at the draft stage, numbered side by side. Show it, ask which to carry on. **Stop and wait for the answer.** If the person says why, keep it: \`style_guide { learn }\`.
+3. Carry on the chosen one through shape, colour and detail (\`draw_rig\` with \`merge: true\` and \`stages: true\`). Show the stage strip it writes when a stage changes the direction.
+4. \`critique_art\` (no options): the check against the style, and a picture of the drawing assembled. Fix every warning, look at the picture.
+
+The \`<name>.png\` draw_rig writes is the texture sheet (the parts packed apart), not the drawing: look at critique_art's picture.
+
+## Making it a game asset
+
+Pick the output by how the asset is used, then \`export_art\` (files go to \`<name>-export/\` beside the drawing; \`pixels\` sets the longest side of the whole drawing, or \`scales\` pixels per unit, \`[1, 2]\` by default):
+
+| The asset | Export | Files |
+|---|---|---|
+| A thing that does not move: a building, a vehicle, a prop, a background | \`kinds: ["sprite"]\`, \`pixels\` = its size in the game | \`sprite@<s>x.png\` (trimmed) and \`.json\` (the origin in pixels) |
+| A thing whose parts the engine moves (wheels, doors, a turret) | \`kinds: ["parts"]\` | \`png@<s>x/<part>.png\` and \`parts.json\` (where each sits and turns) |
+| Many parts or looks in one texture | \`kinds: ["sheet"]\` | \`<name>@<s>x.png\` and \`.json\` (frame map) |
+| An animated thing, engine without skeletons | animate first, then \`kinds: ["clip"]\`, \`animation\`, \`fps\`, \`size\` | \`clip-<anim>@sheet.png/.json\`, frames, \`clip-<anim>.gif\` |
+| An animated thing in Godot | \`export_godot\` | a Godot scene with Skeleton2D and AnimationPlayer |
+| A pixel-art game | any of the above with \`pixel: { colors, outline }\`, drawn small (\`pixels\` 32-128) | the same files, one palette, \`filter: nearest\` |
+| A top-down game (sprite stacking) | parts drawn with a height band, \`kinds: ["stack"]\` | \`stack@<s>x.png\`, \`turn@<s>x.png\` |
+| A web page | \`kinds: ["svg"]\` or \`["web"]\` | clean SVG, or a web player |
+
+Open one exported PNG and look at it before saying the asset is done.
+
+## Animating
+
+1. \`brief\`, then \`write_animation\`: state the motion, then write it as keys, or start from a ready-made one (\`starter\`: idle, walk, run, jump, wave, punch) and refine it. \`set_curves\` for easing, \`add_effect\` for effects.
+2. \`see_animation\` (look at the frames), \`critique_animation\`, \`check_skeleton\` (the runtime check).
 
 \`list_history\` and \`restore_file\` undo a change.
 

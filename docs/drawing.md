@@ -4,15 +4,36 @@ The studio is two crafts in one: an **art director** who fixes the look and draw
 animator** who moves what was drawn. This page is the drawing side. Animation is in
 [`concept.md`](concept.md) and [`lessons.md`](lessons.md).
 
-The path mirrors the animation path: **direct, draw, critique, look, deliver**.
+The path mirrors the animation path: **choose, direct, draw, critique, look, deliver**.
 
 | Step | Tool | What it does |
 |---|---|---|
-| Direct | `style_guide` | One guide per project (`keyframe.style.json`): palette by role, outline weights, corner radii, light, spacing grid, type, standard sizes. |
+| Choose | `style_guide { compare }`, `critique_art { options }` | The person decides the direction: the project's style first, then which rough direction of a drawing is carried on. |
+| Direct | `style_guide` | One guide per project (`keyframe.style.json`): palette by role, outline weights, corner radii, light, spacing grid, type, standard sizes. Locked once the person chose it. |
 | Draw | `draw_rig` | Parts from components, shapes or SVG, placed and pivoted. A rig to animate, or an artboard that is never rigged. Shown live on the Draw board. |
 | Critique | `critique_art` | Measures the drawing against the guide and writes a contact sheet. |
 | Look | the contact sheet, the Draw board | Done means seen: look at the sheet before calling a drawing done. |
 | Deliver | `export_art`, `write_animation` | PNGs, sprite sheets, SVG and clip frames for engines and the web; the skeleton for anything that animates. |
+
+## Show and choose (decided 2026-12-15)
+
+The person, not the agent, decides the direction, and they decide it at the start:
+
+1. **The project's style, first.** Before any other drawing, the agent draws one sample of what the
+   project is about and calls `style_guide { compare: { file, options } }` with 2-4 directions
+   (`{ preset }`, `{ preset, set }`). The sample comes back drawn in each, numbered side by side
+   (`.keyframe/art/<sample>-styles.png`); nothing is written. The agent shows it, waits for the
+   pick, and sets it with `lock: true`. A locked guide is the project's style: every later drawing,
+   animation and export follows it, and `preset` or `set` are refused (`style-locked`) until the
+   person asks for a change (`unlock: true`).
+2. **Each drawing's direction.** For a new subject the agent draws 2-3 rough directions (each its
+   own `draw_rig` name) and calls `critique_art { file, options }`: all of them at the draft stage
+   (or `stage`), numbered side by side (`.keyframe/art/<name>-directions.png`). The person picks;
+   the chosen one is carried on through shape, colour and detail (`stages: true` shows each).
+   What the person says about why is kept with `style_guide { learn }`.
+
+The project skill (`keyframe skill`) puts these steps first, and the asset table under "Export" says
+which export fits which use.
 
 ## The style guide
 
@@ -156,6 +177,7 @@ out together on purpose and are not compared for alignment.
 
 | Kind | Files | For |
 |---|---|---|
+| `sprite` | `sprite@<s>x.png` the whole drawing as one picture, trimmed, transparent; `sprite@<s>x.json` with its size and the rig's origin in pixels | a building, a vehicle, a prop or a background that does not move |
 | `parts` | `png@<s>x/<part>.png` per part and state, trimmed, transparent; `parts.json` with trim offset, source size and pivot in pixels | engines placing parts themselves |
 | `sheet` | `<name>@<s>x.png` and `.json` (frame, spriteSourceSize, sourceSize, pivot) | engines and web libraries that read sprite sheets |
 | `svg` | `svg/<part>.svg`, `<name>.svg` with a `<g id>` per part | web pages and design tools |

@@ -5,7 +5,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { projectOf } from '../project.js';
 import { StudioError } from '../../shared/errors.js';
-import { PARTS_FORMAT } from '../../render/svg-rig.js';
 import { critiqueArt } from '../../art/critique-art.js';
 import { layoutText, strokesPath } from '../../art/font.js';
 import { colorOf, readableOn } from '../../art/style.js';
@@ -19,6 +18,8 @@ import { webPlayerFiles } from '../../deliver/web-player.js';
 import { bandOf } from '../../render/stack.js';
 import { pixelOptions, paletteFiles } from '../../render/pixel.js';
 import { parseHex } from '../../render/gif.js';
+import { readDrawing, directionChoices } from '../choices.js';
+import { STAGES } from '../../art/stages.js';
 
 /** The Godot node that draws an exported sprite stack (shipped in the add-on, copied beside the export). */
 const STACK_NODE = new URL('../../../integrations/godot/addons/keyframe/keyframe_stack.gd', import.meta.url);
@@ -27,13 +28,6 @@ const STACK_SHADOWS = new URL('../../../integrations/godot/addons/keyframe/keyfr
 const KINDS = [...EXPORT_KINDS, 'web'];
 
 /** Read a parts document the studio drew. */
-function readDrawing(project, file) {
-  const abs = project.resolve(file);
-  let doc;
-  try { doc = JSON.parse(fs.readFileSync(abs, 'utf8')); } catch { throw new StudioError('no-drawing', `${file} is not a drawing (a <name>.parts.json written by draw_rig).`, { file }); }
-  if (doc?.format !== PARTS_FORMAT) throw new StudioError('bad-argument', `${file} is not a drawing the studio made.`, { file });
-  return { doc, abs };
-}
 
 /**
  * What a drawing looks like: the whole drawing assembled on the surface colour at the top, then
@@ -68,15 +62,24 @@ export const critiqueArtTool = {
   tier: 'core',
   writes: true,
   summary: 'The art director\'s check of a drawing against the style guide: palette drift, outline weights, alignment, silhouettes at small size, states too alike, contrast. Writes a contact sheet to look at.',
-  description: 'Run after every draw_rig, before animating or exporting: the PROVE step of drawing. It measures the parts of a drawing (<name>.parts.json) against the project\'s style guide: colours outside the palette and its tones (palette), outline weights off thin/regular/bold after the part\'s scale (stroke), parts that almost line up and corners off the grid (align), parts that blur away at 24 px (silhouette), hover/pressed/disabled looks too close to the normal one (states), parts that melt into the surface colour (contrast); and, in any style, a part that turns off its own art or on a point its parent does not cover, so it swings or opens a gap at the joint (joints), and a drawing of nearly one value, light to dark, that reads as one shape small or in greyscale (values). Each finding names the part, the number measured and the fix. It also draws every part and state side by side on the surface colour, named underneath, into <project>/.keyframe/art/<name>-sheet.png: look at it (an image you can open) before calling the drawing done.',
+  description: 'Run after every draw_rig, before animating or exporting: the PROVE step of drawing. With `options` (other drawings of the same subject) it is the choosing step instead: all of them drawn at one stage (default draft), numbered side by side, to show the person and wait for their pick before the next stage. It measures the parts of a drawing (<name>.parts.json) against the project\'s style guide: colours outside the palette and its tones (palette), outline weights off thin/regular/bold after the part\'s scale (stroke), parts that almost line up and corners off the grid (align), parts that blur away at 24 px (silhouette), hover/pressed/disabled looks too close to the normal one (states), parts that melt into the surface colour (contrast); and, in any style, a part that turns off its own art or on a point its parent does not cover, so it swings or opens a gap at the joint (joints), and a drawing of nearly one value, light to dark, that reads as one shape small or in greyscale (values). Each finding names the part, the number measured and the fix. It also draws every part and state side by side on the surface colour, named underneath, into <project>/.keyframe/art/<name>-sheet.png: look at it (an image you can open) before calling the drawing done.',
   inputSchema: {
     type: 'object', required: ['file'], additionalProperties: false,
-    properties: { file: { type: 'string', short: '<name>.parts.json', description: 'The drawing: the <name>.parts.json draw_rig wrote.' } },
+    properties: {
+      file: { type: 'string', short: '<name>.parts.json', description: 'The drawing: the <name>.parts.json draw_rig wrote.' },
+      options: { type: 'array', items: { type: 'string' }, short: 'other drawings to choose between', description: 'Other drawings of the same subject (1-3 files): instead of the critique, all of them (file first) are drawn at `stage`, numbered side by side, for the person to choose which to carry on.' },
+      stage: { type: 'string', enum: [...STAGES], short: 'stage to compare (draft)', description: 'The stage the options are shown at; default draft.' },
+    },
   },
-  run({ file }, { session }) {
+  run({ file, options, stage = 'draft' }, { session }) {
     const project = projectOf(session);
-    const { doc } = readDrawing(project, file);
     const { style } = projectStyle(project.dir);
+    if (options !== undefined) {
+      const chosen = directionChoices(project, [file, ...options], stage, style);
+      const png = fs.readFileSync(project.resolve(chosen.picture));
+      return { image: { data: Buffer.from(png).toString('base64'), mimeType: 'image/png' }, meta: chosen };
+    }
+    const { doc } = readDrawing(project, file);
     const result = critiqueArt(doc, style);
     const sheetAbs = path.join(project.dir, '.keyframe', 'art', `${doc.name}-sheet.png`);
     fs.mkdirSync(path.dirname(sheetAbs), { recursive: true });
@@ -99,13 +102,13 @@ export const exportArtTool = {
   tier: 'core',
   writes: true,
   summary: 'Exports a drawing for engines and the web: trimmed PNGs per part and state with pivots at any scale, a sprite sheet with a JSON map, clean SVG, a clip as PNG frames and a GIF, and a web player.',
-  description: `Writes new files into <folder>/<name>-export/ (never touches the drawing or the owner's files; a second export replaces the folder's files): \`parts\` png@<s>x/<part>.png, each part and each state at scale s (pixels per rig unit), transparent and trimmed, with parts.json listing for each its trim offset, source size and pivot in pixels so an engine places and turns it like the rig; \`sheet\` <name>@<s>x.png and .json, all of them packed into one sprite sheet with a frame map in the common JSON-hash layout (frame, spriteSourceSize, sourceSize, pivot) that game engines and web libraries read; \`svg\` svg/<part>.svg and <name>.svg, clean SVG with a <g id> per part for web pages and design tools; \`clip\` (with \`animation\`) clip-<anim>/frame_0000.png... and clip-<anim>@sheet.png/.json at \`fps\`, for engines without a skeletal runtime, and clip-<anim>.gif to show the clip anywhere (one palette for every frame; \`background\` lays it on a colour): every clip of the skeleton is framed alike (same size, feet on the same row), the map gives the origin in pixels (meta.origin, each frame's pivot) and whether the clip loops (a loop leaves out its closing copy of the first frame); \`web\` web/keyframe-player.js (the studio's engine as one script: a KeyframePlayer class with play, stop, pause, seek, setSpeed, setLook for drawn states, and start/complete/loop/event listeners, plus a <keyframe-player> element), the skeleton, its atlas and pages, and an index.html showing the snippet, for web games and pages. Kinds: ${KINDS.join(', ')}; default parts, sheet and svg, and stack when a part has a height band. Scales default [1, 2]; \`pixels\` instead sets the longest side of the whole drawing.
-\`pixel\` makes pixel art of the parts, the sheet and the clip, into <name>-export/pixel/: every pixel one colour of a palette, fully opaque or clear, no anti-aliasing. { colors: 2-64 (default 16; the palette is found from the drawing and shared by every part and frame), palette: ['rrggbb', ...] (use these colours instead), outline: 'rrggbb' (a one-pixel outline), upscale: 1-8 (each pixel blown up to a block, for crisp display) }. Draw it small: \`pixels\` 32-128 for the drawing, \`size\` 32-128 for clip frames. palette.hex and palette.png list the colours; the maps say filter: nearest (import without smoothing).`,
+  description: `Writes new files into <folder>/<name>-export/ (never touches the drawing or the owner's files; a second export replaces the folder's files): \`sprite\` sprite@<s>x.png and .json, the whole drawing as one trimmed picture (a building, a vehicle, a prop, a background) with the rig's origin in its pixels; \`parts\` png@<s>x/<part>.png, each part and each state at scale s (pixels per rig unit), transparent and trimmed, with parts.json listing for each its trim offset, source size and pivot in pixels so an engine places and turns it like the rig; \`sheet\` <name>@<s>x.png and .json, all of them packed into one sprite sheet with a frame map in the common JSON-hash layout (frame, spriteSourceSize, sourceSize, pivot) that game engines and web libraries read; \`svg\` svg/<part>.svg and <name>.svg, clean SVG with a <g id> per part for web pages and design tools; \`clip\` (with \`animation\`) clip-<anim>/frame_0000.png... and clip-<anim>@sheet.png/.json at \`fps\`, for engines without a skeletal runtime, and clip-<anim>.gif to show the clip anywhere (one palette for every frame; \`background\` lays it on a colour): every clip of the skeleton is framed alike (same size, feet on the same row), the map gives the origin in pixels (meta.origin, each frame's pivot) and whether the clip loops (a loop leaves out its closing copy of the first frame); \`web\` web/keyframe-player.js (the studio's engine as one script: a KeyframePlayer class with play, stop, pause, seek, setSpeed, setLook for drawn states, and start/complete/loop/event listeners, plus a <keyframe-player> element), the skeleton, its atlas and pages, and an index.html showing the snippet, for web games and pages. Kinds: ${KINDS.join(', ')}; default sprite, parts, sheet and svg, and stack when a part has a height band. Scales default [1, 2]; \`pixels\` instead sets the longest side of the whole drawing.
+\`pixel\` makes pixel art of the sprite, the parts, the sheet and the clip, into <name>-export/pixel/: every pixel one colour of a palette, fully opaque or clear, no anti-aliasing. { colors: 2-64 (default 16; the palette is found from the drawing and shared by every part and frame), palette: ['rrggbb', ...] (use these colours instead), outline: 'rrggbb' (a one-pixel outline), upscale: 1-8 (each pixel blown up to a block, for crisp display) }. Draw it small: \`pixels\` 32-128 for the drawing, \`size\` 32-128 for clip frames. palette.hex and palette.png list the colours; the maps say filter: nearest (import without smoothing).`,
   inputSchema: {
     type: 'object', required: ['file'], additionalProperties: false,
     properties: {
       file: { type: 'string', short: '<name>.parts.json', description: 'The drawing: the <name>.parts.json draw_rig wrote.' },
-      kinds: { type: 'array', items: { type: 'string', enum: KINDS }, short: 'parts, sheet, svg, clip, web', description: 'What to export; default parts, sheet and svg.' },
+      kinds: { type: 'array', items: { type: 'string', enum: KINDS }, short: 'sprite, parts, sheet, svg, clip, web', description: 'What to export; default sprite, parts, sheet and svg.' },
       scales: { type: 'array', items: { type: 'number', minimum: 0.1, maximum: 8 }, short: 'px per unit, e.g. [1, 2, 3]', description: 'Pixels per rig unit, one export each (1x, 2x, 3x). Default [1, 2].' },
       pixels: { type: 'number', minimum: 8, maximum: 8192, short: 'longest side in px (instead of scales)', description: 'Instead of scales: the longest side of the whole drawing in pixels.' },
       animation: { type: 'string', short: 'clip to export (kind clip)', description: 'The animation to export as frames (kind clip). Read from the latest delivery (<name>_v2.json) when there is one.' },
@@ -125,8 +128,8 @@ export const exportArtTool = {
     const project = projectOf(session);
     const { doc, abs } = readDrawing(project, file);
     const stacked = doc.parts.some(p => bandOf(p));
-    const wanted = kinds?.length ? kinds : pixel ? ['parts', 'sheet', ...(animation ? ['clip'] : [])] : ['parts', 'sheet', 'svg', ...(stacked ? ['stack'] : []), ...(animation ? ['clip'] : [])];
-    if (pixel && wanted.some(k => !['parts', 'sheet', 'clip'].includes(k))) throw new StudioError('bad-argument', 'Pixel art is made of the parts, the sheet and clips; export svg, stack and web without `pixel`.', { kinds: wanted });
+    const wanted = kinds?.length ? kinds : pixel ? ['sprite', 'parts', 'sheet', ...(animation ? ['clip'] : [])] : ['sprite', 'parts', 'sheet', 'svg', ...(stacked ? ['stack'] : []), ...(animation ? ['clip'] : [])];
+    if (pixel && wanted.some(k => !['sprite', 'parts', 'sheet', 'clip'].includes(k))) throw new StudioError('bad-argument', 'Pixel art is made of the sprite, the parts, the sheet and clips; export svg, stack and web without `pixel`.', { kinds: wanted });
     if (wanted.includes('stack') && !stacked) throw new StudioError('bad-argument', 'kind stack needs parts drawn with a height band (draw_rig, stack: [from, to]).', {});
     const drawing = wanted.filter(k => EXPORT_KINDS.includes(k) && k !== 'clip');
     const outDir = path.join(path.dirname(abs), `${doc.name}-export`);

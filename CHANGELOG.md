@@ -7,6 +7,15 @@ All notable changes to this project. The format follows
 
 ### Added
 
+- Show and choose: `style_guide { compare: { file, options } }` draws one sample in 2-4 style
+  directions, numbered side by side, without changing the guide; `lock: true` makes the pick the
+  project's style (later `preset` and `set` are refused with `style-locked` until `unlock: true`).
+  `critique_art { options, stage }` shows 2-4 rough directions of one subject at the draft stage
+  for the person to pick. `src/mcp/choices.js`, gate `test/choices.test.js`; the project skill
+  puts the style choice first and lists which export fits which asset.
+- The whole drawing as one sprite: `export_art` kind `sprite` (in the defaults) writes
+  `sprite@<s>x.png`, trimmed, with `sprite@<s>x.json` giving the rig's origin in its pixels, for
+  buildings, vehicles, props and backgrounds; pixel art too.
 - Clips as GIFs: `export_art` with `kinds: ['clip']` also writes `clip-<anim>.gif` beside the PNG
   frames and the sheet, at the clip's frame time and loop, clear where the clip is clear;
   `background` lays it on a colour instead. Encoder in `src/render/gif.js` (standard library

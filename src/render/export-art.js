@@ -5,6 +5,8 @@
 //                              and where it turns
 //   <name>@<s>x.png + .json    one sprite sheet per scale with a frame map (the common "JSON hash"
 //                              sprite-sheet layout game engines and web libraries read)
+//   sprite@<s>x.png + .json    the whole drawing as one picture (a building, a car, a prop, a
+//                              background), trimmed, with the rig's origin in its pixels
 //   svg/<part>.svg, <name>.svg clean SVG: each part, and the whole drawing with a <g id> per part
 //   stack@<s>x.png + .json     a sprite stack: the slices of the parts with a height band, bottom
 //                              first, and turn@<s>x.png + .json, the stack pre-turned to N angles
@@ -25,7 +27,7 @@ import { OVERSAMPLE, pixelOptions, findPalette, toPixelArt, hexOf } from './pixe
 import { encodeGif } from './gif.js';
 
 const r2 = v => Math.round(v * 100) / 100;
-export const EXPORT_KINDS = Object.freeze(['parts', 'sheet', 'svg', 'stack', 'clip']);
+export const EXPORT_KINDS = Object.freeze(['sprite', 'parts', 'sheet', 'svg', 'stack', 'clip']);
 
 /** The box of the pixels that are not fully transparent, or null for an empty image. */
 export function alphaBounds(img) {
@@ -74,7 +76,7 @@ function packSheet(images, pad = 2) {
  */
 export function exportDrawing(doc, { scales = [1, 2], kinds = ['parts', 'sheet', 'svg'], pixels, padding = 2, turns = 16, maxSide = MAX_STRIP_SIDE, pixel, trim = true } = {}) {
   const px = pixel ? pixelOptions(pixel) : null;
-  if (px && kinds.some(k => k !== 'parts' && k !== 'sheet')) throw new StudioError('bad-argument', 'Pixel art is made of the parts, the sheet and clips; export svg and stack without `pixel`.', { kinds });
+  if (px && kinds.some(k => !['sprite', 'parts', 'sheet'].includes(k))) throw new StudioError('bad-argument', 'Pixel art is made of the sprite, the parts, the sheet and clips; export svg and stack without `pixel`.', { kinds });
   let palette = px?.palette ?? null;
   /** @type {Record<string, Uint8Array | string>} */
   const files = {};
@@ -90,6 +92,12 @@ export function exportDrawing(doc, { scales = [1, 2], kinds = ['parts', 'sheet',
     const tag = `${String(s).replace('.', '_')}x`;
     manifest.scales.push(s);
     if (kinds.includes('stack')) Object.assign(files, stackFiles(doc, s, tag, turns, padding, maxSide));
+    if (kinds.includes('sprite')) {
+      const sp = spriteFiles(doc, s, tag, px, palette, trim);
+      palette = sp.palette;
+      Object.assign(files, sp.files);
+      (manifest.sprite ??= {})[tag] = sp.entry;
+    }
     if (!kinds.includes('parts') && !kinds.includes('sheet')) continue;
     const sizeOf = l => [Math.max(1, Math.round(l.part.size[0] * s)), Math.max(1, Math.round(l.part.size[1] * s))];
     let drawn;
@@ -139,6 +147,33 @@ export function exportDrawing(doc, { scales = [1, 2], kinds = ['parts', 'sheet',
   if (px) manifest.pixel = { palette: (palette ?? []).map(hexOf), upscale: px.upscale, ...(px.outline ? { outline: hexOf(px.outline) } : {}), filter: 'nearest' };
   files['parts.json'] = `${JSON.stringify(manifest, null, 1)}\n`;
   return { files, manifest, palette };
+}
+
+/**
+ * The whole drawing as one picture at scale s: what is shown (hidden parts left out), trimmed
+ * unless `trim` is false, with the rig's origin (0, 0) in the picture's pixels (y down) so an
+ * engine places it where the drawing stands. Pixel art shares the palette of the other exports.
+ */
+function spriteFiles(doc, s, tag, px, palette, trim) {
+  const whole = drawingSvg(doc);
+  const w = Math.max(1, Math.round(whole.size[0] * s)), h = Math.max(1, Math.round(whole.size[1] * s));
+  let full;
+  if (px) {
+    if (Math.max(w, h) * OVERSAMPLE > 4096) throw new StudioError('bad-argument', `Pixel art is drawn small: the sprite would be ${Math.max(w, h)} px; lower the scale or \`pixels\`.`, { size: [w, h] });
+    const hi = rasterizeSvg(whole.svg, { width: w * OVERSAMPLE, height: h * OVERSAMPLE });
+    palette ??= findPalette([hi], px.colors);
+    full = toPixelArt(hi, px, palette).image;
+  } else full = rasterizeSvg(whole.svg, { width: w, height: h });
+  const k = s * (px?.upscale ?? 1);
+  const box = trim ? alphaBounds(full) ?? { x: 0, y: 0, width: 1, height: 1 } : { x: 0, y: 0, width: full.width, height: full.height };
+  const image = crop(full, box);
+  const origin = [r2(whole.origin[0] * k - box.x), r2(whole.origin[1] * k - box.y)];
+  const entry = { file: `sprite@${tag}.png`, size: [image.width, image.height], origin, ...(px ? { filter: 'nearest' } : {}) };
+  const files = {
+    [entry.file]: encodePng(image),
+    [`sprite@${tag}.json`]: `${JSON.stringify({ name: doc.name, ...entry, units: 'pixels, y down from the top left; origin is where the rig\'s (0, 0) falls' }, null, 1)}\n`,
+  };
+  return { files, entry, palette };
 }
 
 /** The widest strip a stack writes on one row, in pixels: safe in every engine's texture import. */

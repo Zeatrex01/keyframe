@@ -22,6 +22,7 @@ import { drawStages } from '../../render/stages.js';
 import { STAGES } from '../../art/stages.js';
 import { removeParts } from '../../art/remove-parts.js';
 import { pngPartSvg } from '../../render/png-part.js';
+import { sourcesOf } from '../../art/sources.js';
 
 const PART = {
   type: 'object', required: ['name', 'at'], additionalProperties: false,
@@ -70,19 +71,6 @@ function fromPng(project, p) {
   try { bytes = fs.readFileSync(project.resolve(spec.file)); } catch { throw new StudioError('bad-argument', `${p.name}: there is no ${spec.file} in the project.`, { file: spec.file }); }
   const { svg, size } = pngPartSvg(bytes, { file: spec.file, ...(spec.crop !== undefined ? { crop: spec.crop } : {}) });
   return { ...rest, svg, size: p.size ?? size, source: { png: spec.file, ...(spec.crop ? { crop: spec.crop } : {}) } };
-}
-
-/** A drawing as the parts that drew it, so a changed style guide can draw them again. */
-function sourcesOf(doc) {
-  const out = [];
-  for (const p of doc.parts) {
-    const { svg, states, source, size, ...placed } = p;
-    if (source?.of && !source.component) continue;              // drawn with its component
-    if (source?.component) out.push({ name: p.name, component: source.component, at: source.at ?? p.at, ...(source.pivot ? { pivot: source.pivot } : {}), ...(source.parent ? { parent: source.parent } : {}) });
-    else if (source?.shapes) out.push({ ...placed, box: source.box, shapes: source.shapes, ...(source.states ? { states: source.states } : {}) });
-    else out.push(p);
-  }
-  return out;
 }
 
 /** The feed events for the parts this call drew (all of them, or only the merged ones). */

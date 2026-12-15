@@ -47,6 +47,7 @@ const SPECIFIC = {
   'unknown-technique': 'Pick an id from `available` (style_guide { techniques: true } lists them by family), or learn a new card with style_guide { learn: { technique, family, name, summary, rules, source } }.',
   'nothing-learned': 'Add what the reference or critique taught: rules, numbers measured from it, a check, or a lesson (what was off and how it was fixed).',
   'bad-style': 'Fix the settings the message lists: palette colours as #rrggbb, weights and radii as numbers, light amounts from 0 to 1; style_guide with no arguments shows the guide as it is.',
+  'style-locked': 'The person chose this project\'s style: draw in it. Change it only when they ask, with the same call and unlock: true.',
   'no-drawing': 'Give the <name>.parts.json file draw_rig wrote (scan_project lists the project\'s files), or draw it first with draw_rig.',
   'bad-aseprite': 'The message names what could not be read: save the file again in Aseprite (File > Save, not an export), or hide or merge the layers it names, then import again.',
   'bad-svg': 'Give every part one complete SVG document with a viewBox, e.g. <svg viewBox="0 0 100 100">...</svg>.',

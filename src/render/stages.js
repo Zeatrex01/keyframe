@@ -32,31 +32,43 @@ export function drawStages({ name, sources, style, resolution = 2 }) {
   const files = {}, drawings = [];
   const whole = sources.filter(p => p && p.shapes === undefined && p.component === undefined).map(p => p.name);
   STAGES.forEach((stage, i) => {
-    const expanded = expandParts(sources, stageStyle(style, stage), { shapes: list => stageShapes(list, stage) });
-    const drawing = drawingSvg({ name, parts: validateParts(expanded.parts) }, { padding: 4 });
+    const drawing = stageDrawing(name, sources, style, stage);
     const base = `${i + 1}-${stage}`;
     files[`${base}.svg`] = drawing.svg;
     files[`${base}.png`] = pngOf(drawing.svg, drawing.size, resolution);
     drawings.push({ stage, drawing });
   });
-  files['strip.png'] = strip(name, drawings, style);
+  files['strip.png'] = sideBySide(`${name}-stages`, drawings.map(({ stage, drawing }, i) => ({ label: `${i + 1} ${stage}`, drawing })), style);
   return { files, whole, strip: /** @type {Uint8Array} */ (files['strip.png']) };
 }
 
-/** The four stages side by side on the guide's surface colour, each named underneath. */
-function strip(name, drawings, style) {
+/** One stage of a drawing, assembled: { svg, size }. */
+export function stageDrawing(name, sources, style, stage) {
+  const expanded = expandParts(sources, stageStyle(style, stage), { shapes: list => stageShapes(list, stage) });
+  return drawingSvg({ name, parts: validateParts(expanded.parts) }, { padding: 4 });
+}
+
+/**
+ * Drawings side by side on the guide's surface colour, each labelled underneath: the stages of
+ * one drawing, or the options a person chooses between.
+ * @param {string} name
+ * @param {{ label: string, drawing: { svg: string, size: number[] } }[]} cells
+ * @param {object} style
+ */
+export function sideBySide(name, cells, style) {
+  const drawings = cells;
   const cell = 300, label = 26, gap = 16;
   const W = drawings.length * cell + (drawings.length + 1) * gap, H = cell + label + gap * 2;
   const parts = [{ name: 'strip_bg', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="${colorOf(style, 'surface')}"/></svg>`, at: [W / 2, -H / 2], size: [W, H] }];
   const ink = colorOf(style, readableOn(style, 'surface'));
   const caption = (text, x, y) => `<path d="${strokesPath(layoutText(text, { size: 10, upper: false, x, y }).strokes)}" fill="none" stroke="${ink}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>`;
   const labels = [];
-  drawings.forEach(({ stage, drawing }, i) => {
+  drawings.forEach(({ label: text, drawing }, i) => {
     const k = Math.min(cell / drawing.size[0], cell / drawing.size[1]);
     const cx = gap + i * (cell + gap) + cell / 2;
     parts.push({ name: `s${i}`, svg: drawing.svg, at: [cx, -(gap + cell / 2)], size: [drawing.size[0] * k, drawing.size[1] * k] });
-    labels.push(caption(`${i + 1} ${stage}`, cx, gap + cell + label - 6));
+    labels.push(caption(text, cx, gap + cell + label - 6));
   });
-  const sheet = drawingSvg({ name: `${name}-stages`, parts });
+  const sheet = drawingSvg({ name, parts });
   return encodePng(rasterizeSvg(sheet.svg.replace('</svg>', `${labels.join('')}</svg>`), { width: Math.round(W), height: Math.round(H) }));
 }
