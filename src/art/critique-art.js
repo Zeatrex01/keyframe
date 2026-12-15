@@ -8,6 +8,8 @@
 //   states     states of a part that look too much like its normal look (a press nobody sees)
 //   contrast   a part that disappears on the colour behind it (surface)
 //   text       text cut off by the part's edge, spilling out of its shape, off the middle, or shrunk to fit
+//   joints     a part that turns off its own art, or on a point its parent does not cover (critique-quality.js)
+//   values     a drawing that is nearly one value, light to dark (critique-quality.js)
 //
 // Each finding names the part, what was measured, the guide's number and the fix. Pure and
 // isomorphic: it reads the parts document (src/render/svg-rig.js) and draws with the studio's own
@@ -15,6 +17,7 @@
 
 import { parseXml, rasterizeSvg, svgSize } from '../engine/svg.js';
 import { colorOf, mix, multiply, desaturate, contrast } from './style.js';
+import { qualityFindings } from './critique-quality.js';
 
 const toRgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 const dist = (a, b) => { const x = toRgb(a), y = toRgb(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
@@ -199,6 +202,8 @@ export function critiqueArt(doc, style) {
   const offGrid = shown.filter(p => doc.kind === 'artboard' && [p.at[0] - p.size[0] / 2, p.at[1] - p.size[1] / 2].some(v => Math.abs(v / style.grid - Math.round(v / style.grid)) > 0.01));
   if (offGrid.length) add('align', 'info', null, `${offGrid.length} part${offGrid.length > 1 ? 's sit' : ' sits'} off the ${style.grid}-unit grid (${offGrid.slice(0, 5).map(p => p.name).join(', ')}).`, `place corners on multiples of ${style.grid}.`);
 
+  qualityFindings(doc, add);
+
   const counts = { warn: findings.filter(f => f.level === 'warn').length, info: findings.filter(f => f.level === 'info').length };
-  return { findings, counts, checked: ['palette', 'stroke', 'align', 'silhouette', 'states', 'contrast', 'text'] };
+  return { findings, counts, checked: ['palette', 'stroke', 'align', 'silhouette', 'states', 'contrast', 'text', 'joints', 'values'] };
 }

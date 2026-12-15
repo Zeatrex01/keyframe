@@ -46,6 +46,11 @@ All notable changes to this project. The format follows
   profile all six; a figure facing out idle, wave and punch (it shifts its weight instead of bending
   its knees). Each passes the studio's own action and anatomy checks as written; loop and planted
   feet are set unless given. `src/deliver/starter-motions.js`, gate `test/starter-motions.test.js`.
+- Quality measures in `critique_art` that hold in any style: `joints` (a part that turns off its own
+  art swings around a far hinge; one whose pivot its parent does not cover opens a gap the first
+  time it turns) and `values` (a drawing of nearly one value reads as one shape small or in
+  greyscale). Pictures are not judged where they cannot be drawn. `src/art/critique-quality.js`,
+  gate `test/critique-quality.test.js`.
 
 - Limb weights: `paint_weights` takes `mode`. `hinge` keeps each link of a chain rigid and bends
   only in a band at each joint, so an arm or a leg folds at the elbow or knee and the wrist and

@@ -1,0 +1,47 @@
+// Gate for the critique's quality measures (src/art/critique-quality.js): a joint off the art or
+// uncovered by its parent, and a drawing of one value, are found; the studio's own figures and a
+// rig made from PNG art are not flagged.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { encodePng } from '../src/render/png.js';
+import { pngPartSvg } from '../src/render/png-part.js';
+import { qualityFindings } from '../src/art/critique-quality.js';
+import { expandParts } from '../src/art/draw-spec.js';
+import { buildSvgRig } from '../src/render/svg-rig.js';
+import { presetStyle } from '../src/art/style.js';
+
+const box = (w, h, fill) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="${fill}"/></svg>`;
+const run = doc => { const out = []; qualityFindings(doc, (check, level, part, message) => out.push({ check, level, part, message })); return out; };
+
+test('a joint off the part\'s own art, or on a point its parent does not cover, is found', () => {
+  const body = { name: 'body', svg: box(40, 100, '#3060c0'), at: [0, 50], size: [40, 100] };
+  const good = { name: 'arm', parent: 'body', svg: box(10, 60, '#f0c0a0'), at: [15, 60], size: [10, 60], pivot: [15, 85] };
+  assert.deepEqual(run({ parts: [body, good] }), []);
+  // The pivot hangs in the air above the arm: it swings around a far hinge.
+  const far = { ...good, pivot: [15, 110] };
+  assert.match(run({ parts: [body, far] }).find(f => f.check === 'joints').message, /off its own art/);
+  // The arm hangs beside the body, its shoulder end outside it: a gap opens.
+  const beside = { ...good, at: [30, 60], pivot: [30, 85] };
+  assert.match(run({ parts: [body, beside] }).find(f => f.check === 'joints').message, /body does not cover/);
+});
+
+test('a drawing of one value is found; light and dark shapes are not', () => {
+  const a = { name: 'a', svg: box(50, 50, '#808080'), at: [0, 0], size: [50, 50] };
+  const b = { name: 'b', svg: box(50, 50, '#7a8a7a'), at: [60, 0], size: [50, 50] };
+  assert.equal(run({ parts: [a, b] }).find(f => f.check === 'values')?.level, 'info');
+  assert.equal(run({ parts: [a, { ...b, svg: box(50, 50, '#202020') }] }).filter(f => f.check === 'values').length, 0);
+});
+
+test('the studio\'s figures and a rig from PNG art pass', () => {
+  const style = presetStyle('clean');
+  for (const build of ['upper', 'side', 'adult', 'kid']) {
+    const { parts } = expandParts([{ name: 'me', component: { component: 'figure', build }, at: [0, 0] }], style);
+    const doc = buildSvgRig({ name: build, parts }).document;
+    assert.deepEqual(run(doc), [], build);
+  }
+  const W = 30, data = new Uint8Array(W * W * 4).fill(255);
+  const { svg, size } = pngPartSvg(encodePng({ width: W, height: W, data }));
+  const doc = { parts: [{ name: 'torso', svg, size, at: [0, 0] }, { name: 'arm', parent: 'torso', svg, size, at: [20, 0], pivot: [8, 0] }] };
+  assert.deepEqual(run(doc).filter(f => f.check === 'joints'), []);
+});
