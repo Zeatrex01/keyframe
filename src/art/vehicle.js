@@ -499,16 +499,16 @@ export function vehicleParts(c, style, name) {
       const deckY = x => (topAt(outline, x) ?? dy) - 0.8;
       return [{ poly: rounded([[42, deckY(42), 0], [26, deckY(26), 0], [12, deckY(12), 0], [4, deckY(4), 0], [1, deckY(4) + 7, 2], [14, deckY(14) + 4.5, 6], [32, deckY(32) + 1.2, 8]]), fill: paint, sw: 'thin' }];
     }
-    const big = o === 'gt', h = big ? 30 : 22, chord = big ? 64 : 54, thick = big ? 7 : 6;
+    const big = o === 'gt', h = big ? 30 : 22, chord = big ? 68 : 56, thick = big ? 10 : 8;
     const cx = dx + (big ? 34 : 26), wx = cx - chord / 2, wy = (topAt(outline, cx) ?? dy) + h;
     /** @type {any[]} */
     const items = [];
     // The stand: a post up from the deck, or a swan neck hanging the GT wing from above.
     const base = (topAt(outline, cx) ?? dy) - 1;
-    if (big) items.push({ poly: [[cx + 4, base], [cx + 12, base], [cx + 14, wy + thick + 8], [cx + 4, wy + thick + 8], [cx + 2, wy + thick + 2], [cx + 8, wy + thick + 3]], fill: TRIM, ...flat });
-    else items.push({ poly: [[cx - 3, base], [cx + 4, base], [cx + 3, wy + 1], [cx - 4, wy + 1]], fill: TRIM, ...flat });
+    if (big) items.push({ poly: [[cx + 2, base], [cx + 12, base], [cx + 14, wy + thick + 8], [cx + 2, wy + thick + 8], [cx, wy + thick + 1], [cx + 6, wy + thick + 1]], fill: TRIM, ...flat });
+    else items.push({ poly: [[cx - 4, base], [cx + 5, base], [cx + 3, wy + 1], [cx - 4, wy + 1]], fill: TRIM, ...flat });
     // The near end plate (GT), then the wing's profile: round at the front, thin at the back.
-    if (big) items.push({ poly: rounded([[wx + chord * 0.45, wy - 5, 3], [wx + chord - 2, wy - 2, 3], [wx + chord - 2, wy + thick + 4, 3], [wx + chord * 0.45, wy + thick + 7, 3]]), fill: '#3a3e46', sw: 'thin' });
+    if (big) items.push({ poly: rounded([[wx + chord * 0.45, wy - 5, 3], [wx + chord - 2, wy - 2, 3], [wx + chord - 2, wy + thick + 4, 3], [wx + chord * 0.45, wy + thick + 7, 3]]), fill: deep, sw: 'thin' });
     items.push({ poly: rounded([[wx, wy + thick * 0.15, 1], [wx + chord * 0.12, wy + thick, thick * 0.6], [wx + chord, wy + thick * 0.55, thick / 3], [wx + chord + 1, wy + thick * 0.25, 1], [wx + chord * 0.25, wy, thick / 2]]), fill: paint, sw: 'thin' });    return items;
   });
 
