@@ -32,8 +32,9 @@ All notable changes to this project. The format follows
   `src/art/remove-parts.js`, gate `test/remove-parts.test.js`.
 - A rig from the artist's own art: a `draw_rig` part may be `png: "art/arm.png"` or
   `png: { file, crop: [x, y, w, h] }` to cut it from one sheet of parts. The picture is embedded in
-  the part (an `<image>` with a PNG data URI), so the atlas, contact sheet, exports, stages and
-  restyle all carry it; one rig unit is one pixel unless the part gives `size`. The studio's
+  the part (an `<image>` with a PNG data URI), so the atlas, contact sheet, exports and restyle
+  carry it (stages show it as painted in all four, and say so); one rig unit is one pixel unless
+  the part gives `size`. The live drawing feed does not carry the picture. The studio's
   rasterizer draws embedded PNG images (bilinear, or nearest with `image-rendering: pixelated`),
   and the safe tree keeps an image only when its href is an embedded PNG.
   `src/render/png-part.js`, gate `test/png-part.test.js`.

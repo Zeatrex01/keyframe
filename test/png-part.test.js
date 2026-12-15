@@ -84,6 +84,8 @@ test('draw_rig builds a rig from PNG parts: one atlas pixel per picture pixel, s
     assert.ok(sheetFile, `a contact sheet is written (${fs.readdirSync(dir, { recursive: true }).join(', ')})`);
     const contact = decodePng(fs.readFileSync(path.join(dir, String(sheetFile))));
     assert.ok(count(contact, [220, 40, 40]) > 40 * 60, 'the picture is drawn on the contact sheet (assembled and alone)');
+    const feed = fs.readFileSync(path.join(dir, '.keyframe', 'draw-feed.jsonl'), 'utf8');
+    assert.ok(!feed.includes('data:image/png'), 'the live feed does not carry the pictures');
     const missing = await call('draw_rig', { name: 'x', parts: [{ name: 'a', png: 'art/none.png', at: [0, 0] }] });
     assert.match(missing.error.message, /no art\/none\.png/);
     const both = await call('draw_rig', { name: 'x', parts: [{ name: 'a', png: 'art/hero.png', shapes: [], box: [1, 1], at: [0, 0] }] });

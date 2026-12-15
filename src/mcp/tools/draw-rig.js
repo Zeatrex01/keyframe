@@ -92,8 +92,10 @@ function feedEvents(rel, name, document, drawn) {
   return [
     { kind: 'start', rig: name, file: rel, parts: parts.length, total: document.parts.length },
     ...parts.map(p => {
+      // An artist's picture is not traced (no outlines to draw) and would put its whole PNG in the
+      // feed: it appears when it lands.
       let tree = null;
-      try { tree = safeTree(p.svg, p.name); } catch { tree = null; }
+      if (!p.source?.png) try { tree = safeTree(p.svg, p.name); } catch { tree = null; }
       const { svg, ...placed } = p;
       return { kind: 'part', rig: name, file: rel, index: document.parts.indexOf(p), part: placed, tree };
     }),
@@ -236,8 +238,11 @@ With \`merge: true\` the parts are added to the drawing of the same name (a part
       const stageDir = path.join(dirAbs, `${name}-stages`);
       fs.mkdirSync(stageDir, { recursive: true });
       for (const [file, bytes] of Object.entries(out.files)) fs.writeFileSync(path.join(stageDir, file), bytes);
+      // An artist's picture has no stages of its own: it shows as painted in all four.
+      const pictures = new Set(built.document.parts.filter(p => p.source?.png).map(p => p.name));
+      const whole = out.whole.filter(n => !pictures.has(n));
       staged = { folder: project.rel(stageDir), files: Object.keys(out.files), strip: project.rel(path.join(stageDir, 'strip.png')),
-        ...(out.whole.length ? { whole: out.whole } : {}) };
+        ...(whole.length ? { whole } : {}), ...(pictures.size ? { pictures: [...pictures], note: 'Pictures (png parts) show as painted in every stage.' } : {}) };
     }
     let feed = null;
     try { feed = appendFeed(project.dir, feedEvents(project.rel(abs.parts), name, built.document, restyle ? built.document.parts : expanded.parts)).at(-1)?.seq ?? null; } catch { feed = null; }
