@@ -20,6 +20,7 @@ import { encodePng } from '../../render/png.js';
 import { readAseprite, asepriteDrawing } from '../../render/aseprite.js';
 import { drawStages } from '../../render/stages.js';
 import { STAGES } from '../../art/stages.js';
+import { removeParts } from '../../art/remove-parts.js';
 
 const PART = {
   type: 'object', required: ['name', 'at'], additionalProperties: false,
@@ -147,14 +148,17 @@ With \`merge: true\` the parts are added to the drawing of the same name (a part
       as: { type: 'string', enum: ['rig', 'artboard'], short: 'rig (default) or artboard', description: 'rig (default): a skeleton to animate. artboard: a design that is never rigged (an icon set, a logo, a UI sheet): writes <name>.svg and <name>.png with the parts, no skeleton. A drawing keeps its kind when drawn again.' },
       restyle: { type: 'boolean', short: 'redraw with the current style guide', description: 'Redraw every part of the drawing that was drawn from shapes or a component with the current style guide (no parts needed). Parts given as SVG stay as they are.' },
       stages: { type: 'boolean', short: 'also draw its stages', description: `Also draw the drawing's stages the way an artist builds it, ${STAGES.join(' → ')}: construction lines, the forms blocked in grey, flat colour, then the guide's finish. Each stage is written as SVG and PNG into <folder>/<name>-stages/ with strip.png, the four side by side: look at the strip. Parts given as finished SVG have no stages and show whole in each.` },
+      remove: { type: 'array', items: { type: 'string' }, short: 'parts to take out', description: 'Take these parts out of the drawing of the same name and keep the rest (as merge does; with parts, those are merged after). A component name (a figure, a button) takes every piece it drew; a piece of a component cannot go alone, nor a part others hang from (the answer says which). Keys on a removed part are dropped from the clips and listed.' },
       merge: { type: 'boolean', short: 'add to the drawing (part by part)', description: 'Add these parts to the drawing of the same name (same name replaces in place, a new name goes in front) and keep the others. Default false: the parts are the whole drawing.' },
       aseprite: { type: 'object', required: ['file'], short: '{ file, layers? }: rig from Aseprite', description: 'Build from an Aseprite file in the project instead of parts: { file: "<x>.aseprite", layers?: { <layer>: { pivot: [x, y], parent: <layer>, physics } } }. Layers become parts, changing cels flipbooks, tags clips.',
         properties: { file: { type: 'string', short: '.aseprite file', description: 'Project-relative .aseprite or .ase file (read only).' } } },
     },
   },
-  run({ name, parts, folder = '', resolution, merge = false, restyle = false, as, aseprite, stages = false }, { session }) {
+  run({ name, parts, folder = '', resolution, merge: mergeAsked = false, restyle = false, as, aseprite, stages = false, remove }, { session }) {
     const project = projectOf(session);
-    if (aseprite && (parts || merge || restyle || as === 'artboard')) throw new StudioError('bad-argument', 'aseprite builds the whole rig from the file: leave out parts, merge, restyle and as.', {});
+    if (aseprite && remove) throw new StudioError('bad-argument', 'aseprite builds the whole rig from the file: leave out remove.', {});
+    if (remove && parts?.some(p => remove.includes(p?.name))) throw new StudioError('bad-argument', 'A part cannot be removed and drawn in the same call.', { parts: parts.filter(p => remove.includes(p?.name)).map(p => p.name) });
+    if (aseprite && (parts || mergeAsked || restyle || as === 'artboard')) throw new StudioError('bad-argument', 'aseprite builds the whole rig from the file: leave out parts, merge, restyle and as.', {});
     if (aseprite && resolution !== undefined && !Number.isInteger(resolution)) throw new StudioError('bad-argument', 'With aseprite, resolution is a whole number of atlas pixels per pixel (1 to 8), so every pixel stays sharp.', { resolution });
     const dirAbs = folder ? project.resolve(folder) : project.dir;
     const abs = Object.fromEntries(Object.entries({ json: `${name}.json`, atlas: `${name}.atlas`, png: `${name}.png`, parts: `${name}.parts.json`, svg: `${name}.svg` })
@@ -165,6 +169,9 @@ With \`merge: true\` the parts are added to the drawing of the same name (a part
       if (previousDoc?.format !== PARTS_FORMAT) throw new StudioError('not-ours', `${project.rel(abs.json)} (or its atlas, page or svg) exists and was not drawn by the studio; choose another name or folder.`, { file: project.rel(abs.json) });
       try { previous = JSON.parse(fs.readFileSync(abs.json, 'utf8')); } catch { previous = null; }
     }
+    const removal = remove ? removeParts(previousDoc, remove) : null;
+    if (removal) previousDoc = removal.doc;
+    const merge = mergeAsked || Boolean(removal);   // removing keeps the rest of the drawing
     const kind = as ?? previousDoc?.kind ?? 'rig';
     const { style } = projectStyle(project.dir);
     let input = parts ?? [];
@@ -173,7 +180,7 @@ With \`merge: true\` the parts are added to the drawing of the same name (a part
     else if (restyle) {
       if (!previousDoc) throw new StudioError('bad-argument', `There is no drawing "${name}" to restyle.`, { name });
       input = sourcesOf(previousDoc);
-    } else if (!input.length) throw new StudioError('bad-argument', 'Give the parts to draw (or restyle: true to redraw the drawing with the current style guide).', {});
+    } else if (!input.length && !removal) throw new StudioError('bad-argument', 'Give the parts to draw (or restyle: true to redraw the drawing with the current style guide).', {});
     const read = input.map(p => (typeof p?.svg === 'string' && p.svg.startsWith('asset:') ? { ...p, svg: readAssetSvg(p.svg) } : p));
     for (const [i, p] of read.entries()) {
       const given = ['svg', 'shapes', 'component'].filter(k => p?.[k] !== undefined);
@@ -230,6 +237,7 @@ With \`merge: true\` the parts are added to the drawing of the same name (a part
       ...(states.length ? { states } : {}),
       size: [built.skeleton.skeleton.width, built.skeleton.skeleton.height],
       ...(merge ? { drawing: built.document.parts.map(p => p.name) } : {}),
+      ...(removal ? { removed: removal.removed } : {}),
       ...(expanded.parametric ? { style: style.name } : {}),
       ...(expanded.parametric && style.lessons?.length ? { lessons: style.lessons.map(l => `${l.setting} ${l.to} (${l.technique}${l.source ? `: ${l.source}` : ''})`) } : {}),
       ...(expanded.missing.length ? { notInFont: expanded.missing } : {}),

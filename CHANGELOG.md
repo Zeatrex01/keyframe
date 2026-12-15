@@ -25,6 +25,11 @@ All notable changes to this project. The format follows
   guide's finish), each as SVG and PNG in `<name>-stages/` with `strip.png`, the four side by side.
   Drawn again from the drawing's shapes and components; a part given as finished SVG shows whole in
   each. `src/art/stages.js`, `src/render/stages.js`, gate `test/stages.test.js`.
+- Taking parts out of a drawing: `draw_rig { name, remove: [...] }` rebuilds the drawing without
+  them and keeps the rest (parts given in the same call are merged after). A component name takes
+  every piece it drew; a piece of a component, or a part others hang from, is refused with the fix.
+  Keys on a removed part are dropped from the clips and listed; files are backed up first.
+  `src/art/remove-parts.js`, gate `test/remove-parts.test.js`.
 
 - Limb weights: `paint_weights` takes `mode`. `hinge` keeps each link of a chain rigid and bends
   only in a band at each joint, so an arm or a leg folds at the elbow or knee and the wrist and
