@@ -5,6 +5,14 @@ All notable changes to this project. The format follows
 
 ## Unreleased
 
+### Fixed
+
+- Clean edges in delivered art: a component's parts (figure, vehicle and the rest) now reach past
+  their box by what their outlines, drop shadows, paper lifts, blurs and overhanging shapes add, so
+  no exported part, atlas region or sprite has an outline cut flat at its edge (a figure's boots,
+  head and armour were cut before). A trimmed sprite keeps a 2 px clear border, so no drawn pixel
+  sits on the texture's edge. Plain shapes parts (tiles, panels) keep their exact box.
+
 ### Added
 
 - Vehicles with swappable body kits: `component: { component: "vehicle", body, color, kit, ride }`

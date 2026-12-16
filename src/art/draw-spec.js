@@ -78,7 +78,8 @@ export function expandParts(parts, style, { shapes: prep = null } = {}) {
       const subs = componentParts(spec, style, p.name);
       const owner = subs.find(sub => sub.name === p.name) ?? subs.find(sub => sub.owner) ?? subs[0];   // keeps how the whole component was drawn
       for (const sub of subs) {
-        const svgs = draw({ box: sub.box, shapes: sub.shapes });
+        // A component's parts bleed: their outlines and shadows are never cut at the part's box.
+        const svgs = draw({ box: sub.box, shapes: sub.shapes, bleed: true });
         missing.push(...svgs.missing);
         const where = add(at, sub.offset ?? [0, 0]);
         out.push({
@@ -86,7 +87,7 @@ export function expandParts(parts, style, { shapes: prep = null } = {}) {
           pivot: sub.pivot ? add(where, sub.pivot) : p.pivot && sub === owner ? p.pivot : where,
           parent: sub.parent ?? p.parent,
           ...(sub.blend ? { blend: sub.blend } : {}), ...(sub.hidden || (p.hidden && sub === owner) ? { hidden: true } : {}),
-          ...(sub.states ? { states: Object.fromEntries(Object.entries(sub.states).map(([k, v]) => [k, draw(v).svg])) } : {}),
+          ...(sub.states ? { states: Object.fromEntries(Object.entries(sub.states).map(([k, v]) => [k, draw({ ...v, bleed: true }).svg])) } : {}),
           ...(sub === owner ? { source: { component: spec, of: p.name, at, ...(p.pivot ? { pivot: p.pivot } : {}), ...(p.parent ? { parent: p.parent } : {}), ...textsOf(svgs) } } : { source: { of: p.name, ...textsOf(svgs) } }),
         });
       }

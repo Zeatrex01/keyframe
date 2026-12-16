@@ -45,6 +45,17 @@ export function crop(img, box) {
   return { width: box.width, height: box.height, data };
 }
 
+/** Clear pixels round a trimmed sprite. */
+export const SPRITE_BORDER = 2;
+
+/** The image with `n` clear pixels added on every side. */
+function border(img, n) {
+  if (!(n > 0)) return img;
+  const width = img.width + 2 * n, height = img.height + 2 * n, data = new Uint8Array(width * height * 4);
+  for (let y = 0; y < img.height; y++) data.set(img.data.subarray(y * img.width * 4, (y + 1) * img.width * 4), ((y + n) * width + n) * 4);
+  return { width, height, data };
+}
+
 /** Shelf-pack images into one sheet (no rotation, `pad` px apart and from the edges); returns positions and size. */
 function packSheet(images, pad = 2) {
   const order = images.map((_, i) => i).sort((a, b) => images[b].height - images[a].height);
@@ -166,8 +177,11 @@ function spriteFiles(doc, s, tag, px, palette, trim) {
   } else full = rasterizeSvg(whole.svg, { width: w, height: h });
   const k = s * (px?.upscale ?? 1);
   const box = trim ? alphaBounds(full) ?? { x: 0, y: 0, width: 1, height: 1 } : { x: 0, y: 0, width: full.width, height: full.height };
-  const image = crop(full, box);
-  const origin = [r2(whole.origin[0] * k - box.x), r2(whole.origin[1] * k - box.y)];
+  // A trimmed sprite keeps a clear border, so no edge pixel of the drawing sits on the texture's
+  // edge (where filtering and mipmaps smear it) and nothing looks cut flat.
+  const edge = trim ? SPRITE_BORDER * (px?.upscale ?? 1) : 0;
+  const image = border(crop(full, box), edge);
+  const origin = [r2(whole.origin[0] * k - box.x + edge), r2(whole.origin[1] * k - box.y + edge)];
   const entry = { file: `sprite@${tag}.png`, size: [image.width, image.height], origin, ...(px ? { filter: 'nearest' } : {}) };
   const files = {
     [entry.file]: encodePng(image),

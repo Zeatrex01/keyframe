@@ -244,7 +244,7 @@ function finishedShape({ s, g, box, cel, paper, paint, style, rand, fill, sw, in
 
 /**
  * One part's shapes as an SVG document.
- * @param {{ box: number[], shapes: object[] }} spec  box: [w, h] of the part's drawing space
+ * @param {{ box: number[], shapes: object[], bleed?: boolean }} spec  box: [w, h] of the part's drawing space; bleed: the picture reaches past the box by what its outlines, shadows and overhanging shapes add
  * @param {object} style  a validated style guide
  * @returns {{ svg: string, missing: string[], texts: object[] }}  texts: each text's size (and the size asked
  *   for, when it was set smaller to fit), its ink box and the frame it sits in, in the part's units
@@ -406,6 +406,36 @@ export function renderShapes(spec, style) {
       }
     }
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${r2(W)} ${r2(H)}" width="${r2(W)}" height="${r2(H)}">${defs.length ? `<defs>${defs.join('')}</defs>` : ''}${body.join('')}</svg>`;
+  // `bleed`: the picture reaches past the box by what an outline, a drop shadow, a paper lift or a
+  // blur adds, so a rasteriser never cuts them flat at the box's edge. The box stays where it is
+  // (the viewBox grows the same on every side, so the art's centre does not move).
+  const b = spec.bleed ? bleedOf(spec.shapes, style, W, H) : 0;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${r2(-b)} ${r2(-b)} ${r2(W + 2 * b)} ${r2(H + 2 * b)}" width="${r2(W + 2 * b)}" height="${r2(H + 2 * b)}">${defs.length ? `<defs>${defs.join('')}</defs>` : ''}${body.join('')}</svg>`;
   return { svg, missing: [...new Set(missing)], texts };
+}
+
+/**
+ * How far a list of shapes can paint outside its box, in the box's units: half the widest outline,
+ * a drop shadow's offset, a paper lift and its soft edge, three times a blur, and one unit more.
+ */
+function bleedOf(shapes, style, W, H) {
+  const paperGuide = style.paper ?? {};
+  let most = 0;
+  for (const s of shapes) {
+    if (!s || typeof s !== 'object') continue;
+    // A shape drawn past the box (an armour plate wider than the limb's box) bleeds that far too.
+    let over = 0;
+    try {
+      const box = boxOfGeometry(geometry(s, style, 'shape'));
+      if (box) over = Math.max(0, -box[0], -box[1], box[0] + box[2] - W, box[1] + box[3] - H);
+    } catch { over = 0; }
+    let w = over;
+    try { w += weightOf(style, s.sw ?? 'bold') / 2; } catch { /* a weight it cannot name adds nothing */ }
+    if (s.shadow && style.light.shadow > 0) w += style.light.shadow;
+    const paper = s.paper === false ? null : s.paper && typeof s.paper === 'object' ? { ...paperGuide, ...s.paper } : s.paper === true || paperGuide.auto ? paperGuide : null;
+    if (paper && paper.lift > 0) w += paper.lift * 1.5 + (paper.edge ?? 0) * 2;
+    if (typeof s.blur === 'number' && s.blur > 0) w += s.blur * 3;
+    most = Math.max(most, w);
+  }
+  return Math.ceil(most + 1);
 }
