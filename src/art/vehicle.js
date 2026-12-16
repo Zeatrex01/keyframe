@@ -29,6 +29,7 @@ const r2 = v => Math.round(v * 100) / 100;
  * line; bumper the bumper's top; lightsF and lightsR the lamps; deck where a spoiler stands
  * ([x, y, 'trunk' | 'roof']); roof [from, to, y]; stock the kit it leaves the factory with.
  * A rear door ending over the rear arch is [x, y, 'arch']: its shut line runs round the arch.
+ * popups, when present, are pop-up headlights shown raised: { pod: the painted pod on the hood, lamp: its lit face }.
  */
 export const VEHICLE_BODIES = Object.freeze({
   sedan: { note: 'Four-door saloon with a trunk.', L: 460, D: 66, oR: 95, oF: 95, sill: 24,
@@ -84,6 +85,36 @@ export const VEHICLE_BODIES = Object.freeze({
     doors: [[300, 87, 302, 20], [176, 92, 180, 20]], handles: [206], belt: 90, bumper: 36,
     lightsF: [[430, 68], [450, 58], [454, 48], [432, 54]], lightsR: [[1, 78], [20, 80], [20, 68], [1, 66]], deck: [24, 83, 'trunk'], roof: [186, 240, 120],
     stock: { bumperF: 'race', bumperR: 'race', rims: 'deep', skirt: 'race' } },
+  boxy: { note: '1970s family saloon: square, upright, flat panels, square lamps, chrome bumpers.', L: 420, D: 60, oR: 88, oF: 78, sill: 24,
+    shell: [[8, 24, 2], [0, 40, 3], [2, 86, 3], [88, 90, 4], [130, 132, 8], [262, 134, 8], [300, 92, 4], [400, 88, 4], [418, 86, 3], [420, 70, 3], [418, 24, 2]],
+    glass: [[96, 93, 2], [134, 127, 4], [258, 129, 4], [292, 94, 2]], pillars: [[196, 6]],
+    doors: [[296, 92, 298, 28], [198, 91, 198, 26], [112, 91, 'arch']], handles: [272, 176], belt: 91, bumper: 44,
+    lightsF: [[404, 84], [416, 83], [417, 73], [404, 73]], lightsR: [[1, 82], [14, 84], [14, 70], [1, 70]], deck: [20, 88, 'trunk'], roof: [150, 250, 133],
+    stock: { bumperF: 'chrome', bumperR: 'chrome', rims: 'hubcap' } },
+  pony: { note: '1960s fastback muscle car: long hood, short deck, roof sloping down to the tail.', L: 465, D: 70, oR: 85, oF: 105, sill: 24,
+    shell: [[8, 24, 3], [0, 46, 5], [2, 92, 6], [50, 98, 10], [176, 128, 22], [236, 130, 16], [300, 97, 8], [446, 92, 8], [462, 90, 6], [465, 74, 4], [463, 24, 3]],
+    glass: [[120, 99, 2], [178, 123, 12], [232, 125, 10], [292, 98, 2]], pillars: [[196, 6]],
+    doors: [[296, 97, 298, 28], [198, 95, 202, 26]], handles: [220], belt: 96, bumper: 44,
+    lightsF: [[448, 89], [458, 88], [460, 77], [448, 77]], lightsR: [[1, 88], [16, 90], [16, 76], [1, 76]], deck: [22, 93, 'trunk'], roof: [184, 232, 129],
+    stock: { bumperF: 'chrome', bumperR: 'chrome', rims: 'steel' } },
+  wedge: { note: '1980s wedge sports coupe with pop-up headlights (shown raised).', L: 430, D: 62, oR: 90, oF: 95, sill: 20,
+    shell: [[8, 20, 3], [0, 40, 5], [2, 88, 6], [84, 96, 10], [160, 124, 22], [238, 126, 16], [292, 90, 8], [420, 66, 6], [430, 50, 4], [428, 20, 3]],
+    glass: [[94, 98, 2], [164, 119, 14], [234, 121, 10], [286, 92, 2]], pillars: [[150, 6]],
+    doors: [[288, 91, 290, 24], [170, 96, 176, 24]], handles: [190], belt: 94, bumper: 42,
+    lightsF: [[414, 58], [427, 54], [428, 48], [416, 50]], lightsR: [[1, 84], [18, 86], [18, 74], [1, 72]], deck: [20, 89, 'trunk'], roof: [170, 230, 125],
+    popups: { pod: [[366, 77], [398, 71], [398, 81], [370, 86]], lamp: [[394, 72], [398, 71], [398, 81], [394, 82]] } },
+  tuner: { note: '1980s-90s rear-drive sports coupe: long hood, short deck, low, wide flares.', L: 445, D: 64, oR: 85, oF: 90, sill: 18,
+    shell: [[8, 18, 3], [0, 38, 5], [2, 84, 6], [70, 92, 10], [150, 122, 24], [226, 124, 16], [284, 90, 8], [420, 76, 8], [445, 58, 6], [443, 18, 3]],
+    glass: [[84, 95, 2], [154, 117, 14], [222, 119, 10], [276, 92, 2]], pillars: [[140, 6]],
+    doors: [[280, 90, 282, 22], [160, 92, 164, 22]], handles: [182], belt: 92, bumper: 40,
+    lightsF: [[404, 75], [426, 71], [430, 63], [406, 66]], lightsR: [[1, 80], [20, 82], [20, 70], [1, 68]], deck: [18, 85, 'trunk'], roof: [160, 220, 123],
+    stock: { flares: 'wide' } },
+  cruiser: { note: '1960s long, low hardtop with chrome trim: a lowrider feel.', L: 540, D: 66, oR: 120, oF: 105, sill: 18,
+    shell: [[8, 18, 3], [0, 36, 4], [2, 80, 4], [130, 84, 6], [190, 118, 14], [318, 121, 14], [362, 86, 6], [520, 80, 6], [536, 78, 4], [540, 64, 4], [538, 18, 3]],
+    glass: [[140, 87, 2], [194, 114, 8], [314, 116, 8], [354, 88, 2]], pillars: [],
+    doors: [[358, 86, 360, 22], [252, 85, 252, 22], [150, 85, 'arch']], handles: [332, 226], belt: 85, bumper: 40,
+    lightsF: [[522, 77], [535, 76], [537, 66], [522, 66]], lightsR: [[1, 76], [18, 78], [18, 66], [1, 64]], deck: [24, 81, 'trunk'], roof: [210, 310, 120],
+    stock: { bumperF: 'chrome', bumperR: 'chrome', rims: 'wire', decal: 'pinstripe' } },
 });
 
 /** The kit slots and the options of each; the first option of a slot is its stock part. */
@@ -97,7 +128,7 @@ export const VEHICLE_KITS = Object.freeze({
   roof: ['rack', 'lightbar', 'box'],
   decal: ['stripes', 'number', 'twotone', 'pinstripe'],
   exhaust: ['stock', 'twin', 'race'],
-  rims: ['hubcap', 'steel', 'sport', 'mesh', 'deep', 'offroad', 'whitewall'],
+  rims: ['hubcap', 'steel', 'sport', 'mesh', 'deep', 'offroad', 'whitewall', 'wire'],
   glass: ['clear', 'dark'],
   wear: ['rust', 'primer', 'dirt'],
 });
@@ -224,7 +255,7 @@ const DARK = '#24262c', TRIM = '#2e3138', CHROME = '#d9dee5', LAMP = '#fff2c6', 
 function wheelItems(cx, R, rim) {
   const tyre = { circle: [cx, R, R], fill: '#26282d', sw: 'thin' };
   const wall = { circle: [cx, R, R * 0.86], fill: '#31343a', ...flat };
-  const rr = rim === 'deep' ? R * 0.72 : rim === 'offroad' || rim === 'whitewall' ? R * 0.56 : R * 0.64;
+  const rr = rim === 'deep' ? R * 0.72 : rim === 'offroad' || rim === 'whitewall' || rim === 'wire' ? R * 0.56 : R * 0.64;
   /** @type {any[]} */
   const items = [tyre, wall];
   if (rim === 'offroad') {
@@ -265,6 +296,19 @@ function wheelItems(cx, R, rim) {
     items.push({ circle: [cx, R, rr * 0.92], fill: CHROME, sw: 'thin' });
     items.push({ circle: [cx, R, rr * 0.62], fill: '#eef1f4', ...flat });
     items.push({ circle: [cx, R, rr * 0.3], fill: '#b9bec6', ...flat });
+  } else if (rim === 'wire') {
+    // Wire spokes on a whitewall tyre: laced spokes from the hub to the rim, a chrome ring, a two-eared spinner.
+    items.push({ circle: [cx, R, R * 0.8], fill: '#f1efe8', ...flat });
+    items.push({ circle: [cx, R, R * 0.68], fill: '#31343a', ...flat });
+    items.push({ circle: [cx, R, rr], fill: '#2f3238', sw: 'thin' });
+    for (let i = 0; i < 24; i++) {
+      const a = i * 15, b = a + (i % 2 ? 24 : -24);
+      const at = (d, rad) => [cx + Math.cos(d * Math.PI / 180) * rad, R + Math.sin(d * Math.PI / 180) * rad];
+      items.push({ line: [at(a, rr * 0.2), at(b, rr * 0.9)], stroke: '#e3e7ec', sw: rr * 0.03, shade: false });
+    }
+    items.push({ circle: [cx, R, rr * 0.94], fill: 'none', stroke: CHROME, sw: rr * 0.1, shade: false });
+    items.push({ circle: [cx, R, rr * 0.24], fill: CHROME, sw: 'thin' });
+    items.push({ poly: [[cx - rr * 0.42, R - rr * 0.06], [cx + rr * 0.42, R - rr * 0.06], [cx + rr * 0.42, R + rr * 0.06], [cx - rr * 0.42, R + rr * 0.06]], fill: '#c7ccd3', ...flat });
   } else if (rim === 'offroad') {
     items.push({ circle: [cx, R, rr], fill: '#6a6f79', sw: 'thin' });
     spokes(6, rr * 0.18, rr * 0.22, rr * 0.82, '#8a8f99');
@@ -351,6 +395,10 @@ export function vehicleParts(c, style, name) {
     ...m.handles.map(x => ({ poly: rounded([[x - 9, charY + 6, 2], [x + 9, charY + 6, 2], [x + 9, charY + 10, 2], [x - 9, charY + 10, 2]]), fill: darken(paint, 0.3), ...flat })),
     { poly: rounded(m.lightsF.map(p => [...p, 3])), fill: LAMP, stroke: darken(paint, 0.45), sw: 0.9 },
     { poly: rounded(m.lightsR.map(p => [...p, 2])), fill: TAIL, stroke: darken(paint, 0.45), sw: 0.9 },
+    ...(m.popups ? [
+      { poly: rounded(m.popups.pod.map(p => [...p, 2])), fill: paint, stroke: darken(paint, 0.45), sw: 0.9 },
+      { poly: m.popups.lamp, fill: LAMP, stroke: darken(paint, 0.45), sw: 0.7 },
+    ] : []),
   ];
   // The side mirror at the foot of the windscreen.
   const cowl = m.glass[m.glass.length - 1];

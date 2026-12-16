@@ -140,3 +140,28 @@ test('the car goes through draw_rig to a skeleton with every kit as an attachmen
     assert.equal(sprite.isError, false);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('pop-up lamps stand on the hood between the windscreen foot and the nose, below the roof', () => {
+  const withPopups = Object.entries(VEHICLE_BODIES).filter(([, b]) => b.popups);
+  assert.ok(withPopups.length > 0, 'at least one body has pop-up lamps');
+  for (const [body, b] of withPopups) {
+    const cowl = b.glass[b.glass.length - 1][0], roof = Math.max(...b.shell.map(p => p[1]));
+    for (const [x, y] of [...b.popups.pod, ...b.popups.lamp]) {
+      assert.ok(x > cowl && x < b.L, `${body}: a pop-up point (${x}) is on the hood, ahead of the windscreen`);
+      assert.ok(y > b.bumper && y < roof, `${body}: a pop-up point (${y}) is above the bumper and below the roof`);
+    }
+    const lampFront = Math.max(...b.popups.lamp.map(p => p[0])), podFront = Math.max(...b.popups.pod.map(p => p[0]));
+    assert.equal(lampFront, podFront, `${body}: the lit face is the pod's front`);
+    const c = car({ body });
+    assert.ok(c.car.shapes.length > car({ body: 'coupe' }).car.shapes.length - 2, `${body}: the pod is drawn on the body`);
+  }
+});
+
+test('the wire rim is laced spokes on a whitewall tyre, on every body', () => {
+  for (const body of Object.keys(VEHICLE_BODIES)) {
+    const w = car({ body, kit: { rims: 'wire' } }).car_wheelF;
+    const lines = w.shapes.filter(s => s.line || s.path);   // lines are placed as paths
+    assert.ok(lines.length >= 24, `${body}: the wire rim has at least 24 spokes (${lines.length})`);
+    assert.ok(w.shapes.some(s => s.fill === '#f1efe8'), `${body}: the wire rim sits in a whitewall tyre`);
+  }
+});

@@ -28,6 +28,14 @@ draws cars with swappable body kits.
   generated from the same text as `keyframe skill` (`pluginSkillText` in
   `src/core/project-skill.js`); Codex, Gemini CLI, Cursor and other agents use the same server and
   skill by hand (`docs/setup.md`). Manifests in `.claude-plugin/`, gate `test/plugin.test.js`.
+- Five period vehicle bodies, generic and with no make or badge: `boxy` (1970s family saloon),
+  `pony` (1960s fastback muscle car), `wedge` (1980s wedge coupe), `tuner` (1980s-90s rear-drive
+  sports coupe with wide flares) and `cruiser` (1960s long, low hardtop with a lowrider feel,
+  chrome trim and pinstripe). A body may carry `popups`: pop-up headlights drawn raised, a painted
+  pod on the hood with a lit front (the wedge has them). A new rim option, `wire`: laced wire
+  spokes on a whitewall tyre with a chrome ring and a spinner, on every body (the cruiser's stock
+  rim). Gates in `test/vehicle.test.js`: pop-up lamps stand on the hood ahead of the windscreen and
+  below the roof, and the wire rim has its spokes and whitewall on every body.
 - Vehicles with swappable body kits: `component: { component: "vehicle", body, color, kit, ride }`
   draws a car in side view, measured at 1 unit = 1 cm, in ten bodies (sedan, hatch, coupe, wagon,
   suv, pickup, van, classic, muscle, gt). Each kind of kit is one slot whose options are
