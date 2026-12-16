@@ -320,7 +320,10 @@ export function vehicleParts(c, style, name) {
   // Exhaust tip under the rear bumper.
   slot('exhaust', `${name}_exhaust`, o => {
     const y = sill + 2;
-    if (o === 'twin') return [{ poly: rounded([[-6, y - 3, 2], [16, y - 3, 0], [16, y + 3, 0], [-6, y + 3, 2]]), fill: CHROME, sw: 'thin' }, { poly: rounded([[-6, y + 4, 2], [16, y + 4, 0], [16, y + 10, 0], [-6, y + 10, 2]]), fill: CHROME, sw: 'thin' }, { circle: [-5, y, 2], fill: DARK, ...flat }, { circle: [-5, y + 7, 2], fill: DARK, ...flat }];
+    // Twin tips side by side across the car: in side view the far one peeks out behind the near one
+    // (two tips stacked one above the other read as a glyph, not as exhausts).
+    if (o === 'twin') return [{ poly: rounded([[-3, y - 1, 2], [16, y - 1, 0], [16, y + 6, 0], [-3, y + 6, 2]]), fill: '#8f959e', sw: 'thin' }, { ellipse: [-2.5, y + 2.5, 1.5, 3], fill: DARK, ...flat },
+      { poly: rounded([[-7, y - 4, 2.5], [16, y - 4, 0], [16, y + 3, 0], [-7, y + 3, 2.5]]), fill: CHROME, sw: 'thin' }, { ellipse: [-6.3, y - 0.5, 1.8, 3.2], fill: DARK, ...flat }];
     if (o === 'race') return [{ poly: rounded([[-12, y - 6, 3], [18, y - 2, 0], [18, y + 6, 0], [-12, y + 8, 3]]), fill: '#9da3ad', sw: 'thin' }, { ellipse: [-11, y + 1, 2.5, 7], fill: DARK, ...flat }];
     return [{ poly: rounded([[-3, y - 2, 2], [14, y - 2, 0], [14, y + 3, 0], [-3, y + 3, 2]]), fill: '#7e848e', sw: 'thin' }];
   });
