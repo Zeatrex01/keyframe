@@ -45,7 +45,7 @@ The opening above was made the same way, in the studio, and exported as one HTML
 
 <p align="center">
   <img src="docs/screenshots/mod-garage-menu.jpg" alt="Mod Garage's main menu: a garage on a sunny street under a MOD GARAGE sign, the mechanic and a white race hatch inside, and three priced cars at the kerb" width="445"> <img src="docs/screenshots/mod-garage-garage.jpg" alt="Mod Garage's garage: a blue hatchback on the lift with its front bumper off, the inspection list on the left and the parts catalogue on the right" width="445"><br>
-  <b>Mod Garage</b>, a small game about buying, fixing and selling used cars: its cars, people, garage and menu were all drawn with Keyframe. <!-- Mod Garage itch.io link goes here at launch --><br><br>
+  <b>Mod Garage</b>, a small game about buying, fixing and selling used cars: its cars, people, garage and menu were all drawn with Keyframe. <a href="https://zeatrexgaming.itch.io/mod-garage">Play it on itch.io</a>.<br><br>
   <img src="docs/screenshots/mod-garage-period-cars.jpg" alt="Thirty cars in side view: five period bodies, a 1970s saloon, a 1960s fastback, a 1980s wedge with pop-up lamps, a rear-drive coupe and a long low hardtop, each in six kits" width="900"><br>
   <img src="docs/screenshots/cars-sixty-builds.jpg" alt="Sixty cars in side view, ten rows of bodies from sedan to GT and six columns of kits: factory, street, race, off-road, used with rust, and show" width="900"><br>
   Fifteen bodies from one component, each in six kit sets, and every part fits every body: Mod Garage's five period cars above, ten modern bodies below.

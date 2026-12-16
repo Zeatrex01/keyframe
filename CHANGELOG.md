@@ -10,7 +10,8 @@ All notable changes to this project. The format follows
 An agent-first release: every tool works without the page, a Claude Code plugin brings the tools and
 the workflow to any agent, the person chooses and locks a project's style, and a vehicle component
 draws cars with swappable body kits. Its showcase is Mod Garage, a small car-flipping game whose
-cars, people, garage and menu were all drawn with Keyframe.
+cars, people, garage and menu were all drawn with Keyframe
+([play it on itch.io](https://zeatrexgaming.itch.io/mod-garage)).
 
 ### Added
 

@@ -45,9 +45,10 @@ const REMARK = [
   /\btranslated from\b|\((?:quote, )?translated\)|\bQuotes? \(translated/i,
   /\bas the owner asked\b/i,
 ];
-// The maintainer's name and handle; the handle is allowed in the license line and the repository address.
+// The maintainer's name and handle; the handle is allowed in the license line, the repository address and
+// the showcase game's store page.
 const NAME = new RegExp(['\\bene' + 's\\b', '\\baks' + 'u\\b', 'zeat' + 'rex'].join('|'), 'i');
-const ALLOWED_HANDLE = new RegExp('(?:https://github\\.com/)?' + 'Zeat' + 'rex01/keyframe(?:-studio)?(?:\\.git)?\\b|Copyright \\(c\\) \\d{4} ' + 'Zeat' + 'rex01\\b', 'g');
+const ALLOWED_HANDLE = new RegExp('(?:https://github\\.com/)?' + 'Zeat' + 'rex01/keyframe(?:-studio)?(?:\\.git)?\\b|Copyright \\(c\\) \\d{4} ' + 'Zeat' + 'rex01\\b|https://' + 'zeat' + 'rexgaming\\.itch\\.io/mod-garage\\b', 'g');
 
 /** Remarks about a person, or the maintainer's name outside the allowed places, in one text. */
 export function remarksIn(text) {
@@ -86,11 +87,11 @@ test('no tracked text records a person: no quoted or dated remarks, no translate
 test('the remark gate catches each shape and lets the product sense of "owner" through', () => {
   for (const bad of ['(owner decision, 2026-11-24)', 'Owner, 2026-08-07: "you burn tokens"', 'the owner said it was slow',
     'tested on the owner\'s Windows PC', 'Quote (translated from Turkish)', 'needs owner decision', 'as the owner asked',
-    'Built 2026-11-23 (owner pick)', 'see ' + 'Ene' + 's', 'github.com/' + 'Zeat' + 'rex01/other']) {
+    'Built 2026-11-23 (owner pick)', 'see ' + 'Ene' + 's', 'github.com/' + 'Zeat' + 'rex01/other', 'https://' + 'zeat' + 'rexgaming.itch.io/other']) {
     assert.ok(remarksIn(bad).length, bad);
   }
   for (const fine of ['The owner\'s source file is never written.', 'the owner\'s words never reach a shell', 'scenes and genes',
-    'https://github.com/' + 'Zeat' + 'rex01/keyframe-studio/issues/10', 'Copyright (c) 2026 ' + 'Zeat' + 'rex01 and the contributors',
+    'https://github.com/' + 'Zeat' + 'rex01/keyframe-studio/issues/10', 'Copyright (c) 2026 ' + 'Zeat' + 'rex01 and the contributors', 'https://' + 'zeat' + 'rexgaming.itch.io/mod-garage',
     'a decision recorded in docs/concept.md', 'the stop the owner asked for', 'what the owner pointed at', 'the owner\'s pick']) {
     assert.deepEqual(remarksIn(fine), [], fine);
   }
