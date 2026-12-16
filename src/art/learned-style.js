@@ -30,7 +30,7 @@ function settingOf(name, base) {
  * Fold the learned look cards into a guide made from a preset.
  * @param {object} style a guide straight from presetStyle (validated or not)
  * @param {object[]} learned the learned cards (core/techniques.js listLearned)
- * @returns {{ style: object, lessons: Array<{ technique: string, setting: string, from: number|undefined, to: number, source: string|null }>,
+ * @returns {{ style: object, lessons: Array<{ technique: string, setting: string, from?: number, to: number, source: string|null }>,
  *   skipped: Array<{ technique: string, number: string, why: string }> }}
  */
 export function applyLearned(style, learned = []) {

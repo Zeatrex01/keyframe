@@ -29,7 +29,9 @@ const pngOf = (svg, size, res) => {
  *   files: `<n>-<stage>.svg` and `.png`, and `strip.png`; whole: parts that show whole in every stage
  */
 export function drawStages({ name, sources, style, resolution = 2 }) {
-  const files = {}, drawings = [];
+  /** @type {Record<string, Uint8Array|string>} */
+  const files = {};
+  const drawings = [];
   const whole = sources.filter(p => p && p.shapes === undefined && p.component === undefined).map(p => p.name);
   STAGES.forEach((stage, i) => {
     const drawing = stageDrawing(name, sources, style, stage);

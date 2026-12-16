@@ -12,7 +12,11 @@ import { StudioError } from '../shared/errors.js';
 
 const CLEAR = 255;   // the palette index of a clear pixel
 
-/** The colour of a #rrggbb string as [r, g, b], or null. */
+/**
+ * The colour of a #rrggbb string as [r, g, b], or null.
+ * @param {unknown} hex
+ * @returns {[number, number, number] | null}
+ */
 export function parseHex(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(String(hex ?? ''));
   if (!m) return null;
