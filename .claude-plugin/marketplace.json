@@ -1,0 +1,20 @@
+{
+  "name": "keyframe",
+  "owner": {
+    "name": "Keyframe Studio",
+    "url": "https://github.com/Zeatrex01/keyframe"
+  },
+  "metadata": {
+    "description": "Keyframe Studio, the agent-driven 2D drawing and animation studio."
+  },
+  "plugins": [
+    {
+      "name": "keyframe",
+      "source": "./",
+      "description": "Keyframe Studio for agents: draw, animate, check and export 2D art and rigs as game assets (PNG parts, sprites, sheets, GIFs, SVG, Godot scenes), in a style the person chooses and locks.",
+      "version": "0.0.5-beta",
+      "license": "MIT",
+      "category": "design"
+    }
+  ]
+}

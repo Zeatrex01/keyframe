@@ -5,6 +5,9 @@
 //
 // An existing skill file is backed up before it is replaced; the same text again changes nothing.
 //
+// pluginSkillText is the same workflow for the Claude Code plugin (.claude-plugin/, skills/keyframe/),
+// which reaches the tools through the MCP server instead of the shell.
+//
 // Node-only (layer `core`).
 
 import fs from 'node:fs';
@@ -24,33 +27,12 @@ export function runCommand(root, { appRoot = null, execPath = process.execPath }
   return `"${execPath}" "${path.join(root, 'tools', 'keyframe.js')}" run`;
 }
 
-/**
- * The skill's text for one project folder.
- * @param {string} run the command from runCommand
- * @param {string} dir the project folder (absolute)
- */
-export function skillText(run, dir) {
-  const call = `${run} <tool> --project "${dir}"`;
-  return `---
-name: keyframe
-description: Draw, animate, check and export 2D art and rigs (characters, creatures, buildings, vehicles, props, UI) as game assets with Keyframe Studio from the shell, with no MCP setup and no studio window. Use when asked to draw a figure or UI art, animate it (idle, walk, wave, hit...), look at its frames, or export it as PNG parts, a sprite sheet, a GIF, SVG, a web player or a Godot scene.
----
+// The two skills say what the toolset is for in the same words, and share everything after their
+// first section: the style choice, drawing, export, animating and the rules.
+const DESCRIPTION = 'Draw, animate, check and export 2D art and rigs (characters, creatures, buildings, vehicles, props, UI) as game assets with Keyframe Studio';
+const USE_WHEN = 'Use when asked to draw a figure or UI art, animate it (idle, walk, wave, hit...), look at its frames, or export it as PNG parts, a sprite sheet, a GIF, SVG, a web player or a Godot scene.';
 
-# Keyframe Studio from the shell
-
-Each studio tool runs once per command, on this project folder:
-
-    ${call} --args @args.json [--out picture.png]
-
-In PowerShell, put \`&\` before the command.
-
-- \`${run} list --project "${dir}"\`: every tool, with when to use it.
-- \`help\` with \`{"tool":"<name>"}\`: one tool's full contract and an example call that works. Read it before the first call of a tool.
-- Arguments are one JSON object. Write it to a file and pass \`--args @that-file.json\`: JSON typed inline breaks on shell quoting. Keep those files outside the project folder, or delete them after.
-- The answer is JSON on stdout. Exit code 0: done. 1: the tool refused; its \`error\` carries a \`fix\` and a working \`example\`. 2: the command line was wrong.
-- A tool that shows a picture writes it as a PNG (\`--out\`, or \`<tool>.png\` in the project folder). Open the PNG and look at it before saying anything about how a drawing or a motion looks.
-
-## First: the project's style, chosen by the person
+const WORKFLOW = `## First: the project's style, chosen by the person
 
 Before any other drawing in a project, the person chooses its style. Skip this only when \`style_guide\` answers with \`locked\` (it was chosen already).
 
@@ -97,8 +79,59 @@ Open one exported PNG and look at it before saying the asset is done.
 
 - The tools never overwrite the files they read: results are new files (a delivery such as \`<name>_v2.json\`, an export folder), and replaced files are backed up first.
 - Done means seen: a drawing or a motion is finished only after you opened the picture a tool wrote and it looks right.
-- With the MCP server set up (\`keyframe setup\`) the same tools are served directly; this skill is the path without it.
 `;
+
+/**
+ * The skill's text for one project folder.
+ * @param {string} run the command from runCommand
+ * @param {string} dir the project folder (absolute)
+ */
+export function skillText(run, dir) {
+  const call = `${run} <tool> --project "${dir}"`;
+  return `---
+name: keyframe
+description: ${DESCRIPTION} from the shell, with no MCP setup and no studio window. ${USE_WHEN}
+---
+
+# Keyframe Studio from the shell
+
+Each studio tool runs once per command, on this project folder:
+
+    ${call} --args @args.json [--out picture.png]
+
+In PowerShell, put \`&\` before the command.
+
+- \`${run} list --project "${dir}"\`: every tool, with when to use it.
+- \`help\` with \`{"tool":"<name>"}\`: one tool's full contract and an example call that works. Read it before the first call of a tool.
+- Arguments are one JSON object. Write it to a file and pass \`--args @that-file.json\`: JSON typed inline breaks on shell quoting. Keep those files outside the project folder, or delete them after.
+- The answer is JSON on stdout. Exit code 0: done. 1: the tool refused; its \`error\` carries a \`fix\` and a working \`example\`. 2: the command line was wrong.
+- A tool that shows a picture writes it as a PNG (\`--out\`, or \`<tool>.png\` in the project folder). Open the PNG and look at it before saying anything about how a drawing or a motion looks.
+
+${WORKFLOW}- With the MCP server set up (\`keyframe setup\`) the same tools are served directly; this skill is the path without it.
+`;
+}
+
+/**
+ * The skill the Claude Code plugin ships (skills/keyframe/SKILL.md): the same workflow, through the
+ * MCP server the plugin starts, on the folder the agent was started in. One text for every install,
+ * so it names no path; test/plugin.test.js keeps the committed file equal to it.
+ */
+export function pluginSkillText() {
+  return `---
+name: keyframe
+description: ${DESCRIPTION} through the plugin's MCP tools, with no studio window. ${USE_WHEN}
+---
+
+# Keyframe Studio
+
+The plugin starts Keyframe Studio's MCP server (\`keyframe-studio\`) on the folder the agent was started in: every drawing, animation and export is written there. No studio window has to be open.
+
+- \`start_here\` first: what is in the folder, what the studio can do and the order of work.
+- \`help\` with \`{"tool":"<name>"}\`: one tool's full contract and an example call that works. Read it before the first call of a tool.
+- A refused call carries a \`fix\` and a working \`example\`: follow them instead of guessing.
+- A tool that shows a picture returns it, and writes it as a PNG in the folder. Look at it before saying anything about how a drawing or a motion looks.
+
+${WORKFLOW}`;
 }
 
 /**

@@ -1,0 +1,31 @@
+{
+  "name": "keyframe",
+  "version": "0.0.5-beta",
+  "description": "Keyframe Studio for agents: draw, animate, check and export 2D art and rigs as game assets (PNG parts, sprites, sheets, GIFs, SVG, Godot scenes), in a style the person chooses and locks.",
+  "author": {
+    "name": "Keyframe Studio",
+    "url": "https://github.com/Zeatrex01/keyframe"
+  },
+  "homepage": "https://github.com/Zeatrex01/keyframe#readme",
+  "repository": "https://github.com/Zeatrex01/keyframe",
+  "license": "MIT",
+  "icon": "web/icons/icon-512.png",
+  "keywords": [
+    "2d-animation",
+    "game-assets",
+    "sprites",
+    "skeletal-animation",
+    "mcp",
+    "godot"
+  ],
+  "mcpServers": {
+    "keyframe-studio": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/tools/mcp-server.js",
+        "--project",
+        "."
+      ]
+    }
+  }
+}

@@ -15,6 +15,13 @@ All notable changes to this project. The format follows
 
 ### Added
 
+- A Claude Code plugin: `/plugin marketplace add Zeatrex01/keyframe`, then
+  `/plugin install keyframe@keyframe`. It starts the studio's MCP server on the folder Claude Code was
+  started in (no studio window, no clone to keep) and adds the `keyframe` skill: the order of work,
+  the style the person chooses and locks first, and which export fits which asset. The skill is
+  generated from the same text as `keyframe skill` (`pluginSkillText` in
+  `src/core/project-skill.js`); Codex, Gemini CLI, Cursor and other agents use the same server and
+  skill by hand (`docs/setup.md`). Manifests in `.claude-plugin/`, gate `test/plugin.test.js`.
 - Vehicles with swappable body kits: `component: { component: "vehicle", body, color, kit, ride }`
   draws a car in side view, measured at 1 unit = 1 cm, in ten bodies (sedan, hatch, coupe, wagon,
   suv, pickup, van, classic, muscle, gt). Each kind of kit is one slot whose options are

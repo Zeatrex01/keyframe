@@ -19,6 +19,27 @@ have a team: add an **Art Director**, a **Senior Animator** or a **Researcher** 
 agent, and the Director hands each the part it does best, checks the work and answers you.
 Details: [`agents.md`](agents.md).
 
+**The Claude Code plugin.** For an agent that only needs the tools, with no studio window and no
+clone to keep, install the plugin in Claude Code ([Node.js](https://nodejs.org) 18 or newer on
+`PATH`):
+
+```text
+/plugin marketplace add Zeatrex01/keyframe
+/plugin install keyframe@keyframe
+```
+
+The plugin starts the studio's MCP server (`keyframe-studio`) on the folder Claude Code was started
+in, so every drawing, animation and export lands there, and adds the `keyframe` skill
+(`skills/keyframe/SKILL.md`): the order of work, the style the person chooses and locks first, and
+which export fits which asset. `/plugin update keyframe@keyframe` brings a newer version. The page is
+not needed; open the folder in it (Projects) whenever you want to see the work.
+
+**Other agents** (Codex, Gemini CLI, Cursor…) get the same two things by hand: the MCP server from
+`npm run connect` with `--project <folder>` added to its arguments, and `skills/keyframe/SKILL.md`
+given to the agent as its instructions (a Codex or Gemini skill, an `AGENTS.md` or `GEMINI.md`
+section, or a rules file). The skill names the tools without a client's prefix, so it reads the
+same in every client.
+
 **Claude Code in your own terminal.** Run this once (Settings → AI connection shows it with this
 studio's path filled in and a copy button):
 

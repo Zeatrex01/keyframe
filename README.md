@@ -96,6 +96,17 @@ Claude Code, Claude Desktop or any MCP client works too, and Settings shows the 
 The first session, step by step: [`docs/getting-started.md`](docs/getting-started.md). The
 `keyframe` command, every setting and troubleshooting: [`docs/setup.md`](docs/setup.md).
 
+**For agents, as a Claude Code plugin** (the tools and the skill, no studio window; Node.js 18 or
+newer):
+
+```text
+/plugin marketplace add Zeatrex01/keyframe
+/plugin install keyframe@keyframe
+```
+
+Codex, Gemini CLI, Cursor and other agents connect the same server by hand
+([`docs/setup.md`](docs/setup.md#connect-your-ai)).
+
 ## Examples
 
 Six examples open as copies, so you can ask for changes freely.
