@@ -91,6 +91,19 @@ test('no bumper or skirt hangs more than a splitter below the sill', () => {
   }
 });
 
+test('nothing on a front bumper sticks out more than a lip past its nose', () => {
+  // A splitter or a bull bar may reach a few centimetres past the bumper's nose; a blade far ahead
+  // of it reads as a stray line at game size.
+  for (const body of Object.keys(VEHICLE_BODIES)) {
+    const p = car({ body }).car_bumperF;
+    for (const [o, st] of Object.entries({ shown: { shapes: p.shapes }, ...p.states })) {
+      const xs = st.shapes.filter(s => s.path).map(s => s.path.match(/-?\d+(\.\d+)?/g).map(Number).filter((_, i) => i % 2 === 0));
+      const past = Math.max(...xs.flat()) - Math.max(...xs[0]);
+      assert.ok(past <= 5, `${body}: bumperF ${o} reaches ${past.toFixed(1)} past its nose`);
+    }
+  }
+});
+
 test('ride lowers the body and everything on it, never the wheels', () => {
   const stock = car({ body: 'coupe' }), low = car({ body: 'coupe', ride: -5 });
   for (const n of ['car', 'car_glass', 'car_bumperF', 'car_spoiler', 'car_wells']) assert.equal(Math.round((low[n].offset[1] - stock[n].offset[1]) * 10) / 10, -5, `${n} goes down with the body`);

@@ -466,9 +466,11 @@ export function vehicleParts(c, style, name) {
     if (o === 'stock') items.push({ poly: rounded([[L - 26, sill + 8, 2], [L - 2, sill + 8, 2], [L - 1, sill + 16, 2], [L - 28, sill + 16, 2]]), fill: TRIM, ...flat });
     if (o === 'sport') items.push({ poly: rounded([[L - 40, sill + 6, 3], [L, sill + 6, 3], [L + 1, sill + 20, 3], [L - 30, sill + 22, 3]]), fill: TRIM, ...flat }, { poly: [[x0 + 2, sill - down], [L + out - 2, sill - down], [L + out + 4, sill - down - 2], [x0 + 4, sill - down - 2]], fill: TRIM, ...flat });
     if (o === 'race') {
-      items.push({ poly: [[x0 + 2, sill - down - 1], [L + out + 9, sill - down - 1], [L + out + 9, sill - down + 3], [x0 + 2, sill - down + 3]], fill: TRIM, ...flat });
+      // The splitter ends just past the nose, thick enough to read as a lip (a thin blade far ahead of
+      // the bumper read as a stray line).
+      items.push({ poly: rounded([[x0 + 2, sill - down - 1, 0], [L + out + 3, sill - down - 1, 1.5], [L + out + 3, sill - down + 4, 1.5], [x0 + 2, sill - down + 4, 0]]), fill: TRIM, ...flat });
       items.push({ poly: rounded([[L - 44, sill, 3], [L + 1, sill, 3], [L + 2, sill + 22, 3], [L - 34, sill + 24, 3]]), fill: TRIM, ...flat });
-      items.push({ poly: [[L - 12, bumperTop - 8], [L + out + 6, bumperTop - 12], [L - 10, bumperTop - 14]], fill: TRIM, ...flat });
+      items.push({ poly: [[L - 12, bumperTop - 8], [L + out - 1, bumperTop - 11], [L - 10, bumperTop - 14]], fill: TRIM, ...flat });
     }
     if (o === 'offroad') {
       items.push({ poly: rounded([[L - 30, sill - down - 6, 2], [L + out + 4, sill - down - 2, 2], [L + out + 4, sill - down + 2, 2], [L - 30, sill - down - 2, 2]]), fill: '#3a3d44', sw: 'thin' });
