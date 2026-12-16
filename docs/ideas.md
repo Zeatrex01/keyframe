@@ -2,6 +2,13 @@
 
 Ideas wait here, dated, until a maintainer decides. Nothing in this file is built.
 
+## 2026-12-16: a side figure's `h` is its scale, not its standing height
+
+A bare side figure (`build: side, bare: true`) stands 0.82 h to the top of its head (h 175 draws
+143.8 units), so an agent asking for a 175 cm person beside a car (1 unit = 1 cm) gets one 30 cm
+short. The car pack works round it with h 213. A `stature` option, or `h` meaning the standing
+height, would need a maintainer decision: it rescales every figure drawn so far.
+
 ## 2026-11-12: repositories and techniques worth learning from
 
 Found by search and read from summaries, not yet from the code itself. Licenses and current
