@@ -1,6 +1,6 @@
 {
   "name": "keyframe",
-  "version": "0.0.5-beta",
+  "version": "0.0.6-beta",
   "description": "Keyframe Studio for agents: draw, animate, check and export 2D art and rigs as game assets (PNG parts, sprites, sheets, GIFs, SVG, Godot scenes), in a style the person chooses and locks.",
   "author": {
     "name": "Keyframe Studio",

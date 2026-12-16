@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-F4AE3F"></a>
-  <img alt="Version 0.0.5-beta" src="https://img.shields.io/badge/version-0.0.5--beta-7C6CF0">
+  <img alt="Version 0.0.6-beta" src="https://img.shields.io/badge/version-0.0.6--beta-7C6CF0">
   <img alt="Node.js 18 or newer" src="https://img.shields.io/badge/node-%E2%89%A518-4CC08F">
   <img alt="No runtime dependencies" src="https://img.shields.io/badge/runtime%20dependencies-0-4CC08F">
   <img alt="Spine 4.2 JSON compatible" src="https://img.shields.io/badge/Spine%204.2%20JSON-compatible-5E7BFF">
@@ -43,6 +43,11 @@
 
 The opening above was made the same way, in the studio, and exported as one HTML file
 ([`docs/brand/intro.html`](docs/brand/intro.html)); its source is in [`examples/opening`](examples/opening).
+
+<p align="center">
+  <img src="docs/screenshots/cars-sixty-builds.jpg" alt="Sixty cars in side view, ten rows of bodies from sedan to GT and six columns of kits: factory, street, race, off-road, used with rust, and show" width="900"><br>
+  Sixty ready cars from one component: ten bodies in six kit sets, and every part fits every body.
+</p>
 
 <table>
   <tr>
@@ -96,16 +101,12 @@ Claude Code, Claude Desktop or any MCP client works too, and Settings shows the 
 The first session, step by step: [`docs/getting-started.md`](docs/getting-started.md). The
 `keyframe` command, every setting and troubleshooting: [`docs/setup.md`](docs/setup.md).
 
-**For agents, as a Claude Code plugin** (the tools and the skill, no studio window; Node.js 18 or
-newer):
+**For agents,** a Claude Code plugin with the tools and the workflow (others: [`docs/setup.md`](docs/setup.md#connect-your-ai)):
 
 ```text
 /plugin marketplace add Zeatrex01/keyframe
 /plugin install keyframe@keyframe
 ```
-
-Codex, Gemini CLI, Cursor and other agents connect the same server by hand
-([`docs/setup.md`](docs/setup.md#connect-your-ai)).
 
 ## Examples
 

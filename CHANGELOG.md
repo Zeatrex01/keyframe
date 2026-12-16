@@ -5,13 +5,11 @@ All notable changes to this project. The format follows
 
 ## Unreleased
 
-### Fixed
+## 0.0.6-beta - 2026-12-16
 
-- Clean edges in delivered art: a component's parts (figure, vehicle and the rest) now reach past
-  their box by what their outlines, drop shadows, paper lifts, blurs and overhanging shapes add, so
-  no exported part, atlas region or sprite has an outline cut flat at its edge (a figure's boots,
-  head and armour were cut before). A trimmed sprite keeps a 2 px clear border, so no drawn pixel
-  sits on the texture's edge. Plain shapes parts (tiles, panels) keep their exact box.
+An agent-first release: every tool works without the page, a Claude Code plugin brings the tools and
+the workflow to any agent, the person chooses and locks a project's style, and a vehicle component
+draws cars with swappable body kits.
 
 ### Added
 
@@ -99,6 +97,8 @@ All notable changes to this project. The format follows
 
 ### Changed
 
+- The README opens its pictures with the car pack: sixty cars from the vehicle component, ten bodies
+  in six kit sets, and shows the plugin's install lines beside the app and the source.
 - The README's pictures are new, taken from the 0.0.5 studio: describing a hero, her clips,
   rewinding clips, onion skin with the curve view, one skeleton in every look, hero, enemy and
   world drawn in the studio, and Inbetween in Godot. The 0.0.1 screenshots are gone, and a gate
@@ -108,6 +108,12 @@ All notable changes to this project. The format follows
   that every README link resolves and that every `KS_` setting the code reads is in `docs/setup.md`.
 
 ### Fixed
+
+- Clean edges in delivered art: a component's parts (figure, vehicle and the rest) now reach past
+  their box by what their outlines, drop shadows, paper lifts, blurs and overhanging shapes add, so
+  no exported part, atlas region or sprite has an outline cut flat at its edge (a figure's boots,
+  head and armour were cut before). A trimmed sprite keeps a 2 px clear border, so no drawn pixel
+  sits on the texture's edge. Plain shapes parts (tiles, panels) keep their exact box.
 
 - A blur inside a clip stays inside it. The rasterizer clipped a blurred shape before blurring it, so a
   soft shadow painted inside a part spread past the part's edge as a pale halo. Clipping now comes after
