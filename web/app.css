@@ -5,6 +5,8 @@ html { height: 100%; }
 body { height: 100%; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 .sprite { position: absolute; }
 .hide-wide { display: none !important; }
+/* Scroll bars: thin, in the theme's line colour, not the system's wide grey bars on a dark page. */
+* { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 
 /* Section titles are sentence case, in the text colour; never capitals or tracked-out labels. */
 .h-sec { font-size: var(--text-md); font-weight: var(--weight-strong); color: var(--text); margin: 0; line-height: var(--leading-tight); }
@@ -95,6 +97,17 @@ body { height: 100%; height: 100dvh; display: flex; flex-direction: column; over
 /* ---------- transport ---------- */
 .transport { min-width: 0; padding: var(--space-2) 0; }
 .clip-pick { max-width: 220px; min-width: 0; color: var(--text); text-overflow: ellipsis; }
+/* The clip picker keeps room for a clip's name; it was squeezed to an empty box under 1400 px. */
+.transport > .clip-pick { min-width: 120px; flex: 0 1 180px; }
+/* Layer, blend and speed are used rarely: one "More" button opens them above the transport. */
+.transport-more { position: relative; }
+.transport-more > summary { list-style: none; }
+.transport-more > summary::-webkit-details-marker { display: none; }
+.transport-more[open] > summary { background: var(--surface-2); }
+.transport-more-panel { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 20; display: flex; align-items: center;
+  gap: var(--space-2); padding: var(--space-2); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .35); white-space: nowrap; }
+.transport-more-panel .clip-pick { min-width: 140px; }
 
 /* ---------- keys dock ---------- */
 .timeline .corner, .timeline .ruler { position: sticky; top: 0; z-index: 3; background: var(--surface); }
@@ -105,7 +118,7 @@ body { height: 100%; height: 100dvh; display: flex; flex-direction: column; over
 .timeline .label .target { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .timeline .label .channel { margin-left: auto; color: var(--text-3); }
 .studio > .center .dock { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg) var(--radius-lg) 0 0; border-bottom: 0;
-  overflow: auto; max-height: 34vh; min-height: 0; }
+  overflow: auto; max-height: 42vh; min-height: 0; }
 .keys-empty { padding: var(--space-4); }
 
 /* ---------- inspector: clips, delivery, versions ---------- */

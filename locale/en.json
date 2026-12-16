@@ -28,6 +28,7 @@
   "stage.onion": "Onion skin",
   "stage.onionHint": "Show faint frames of the clip just before and after this moment",
   "stage.loop": "Loop",
+  "stage.more": "More",
   "stage.speed": "Speed",
   "stage.scrub": "Position in the animation",
   "stage.result": "Result",

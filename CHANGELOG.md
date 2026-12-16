@@ -5,6 +5,14 @@ All notable changes to this project. The format follows
 
 ## Unreleased
 
+### Fixed
+
+- A tidier studio page on laptop screens. The clip picker no longer shrinks to an empty box under
+  about 1400 px; layer, blend and speed, used rarely, sit under one **More** button so the transport
+  holds play, clip, onion skin and loop; the keys dock may take 42% of the height instead of 34%; and
+  scroll bars are thin and in the theme's colours instead of the system's wide grey bars. Gate:
+  `test/transport-layout.test.js`.
+
 ## 0.0.6-beta - 2026-12-16
 
 An agent-first release: every tool works without the page, a Claude Code plugin brings the tools and

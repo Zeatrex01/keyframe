@@ -158,19 +158,24 @@
         <svg class="ic" aria-hidden="true"><use id="playIcon" href="#i-play"/></svg>
       </button>
       <select class="clip-pick" id="clip" data-i18n-label="stage.clip" disabled></select>
-      <select class="clip-pick hide-phone" id="overlay" data-i18n-label="stage.layer" disabled></select>
-      <button type="button" class="btn ghost sm hide-phone" id="blend" aria-pressed="false"><span data-i18n="stage.blend"></span></button>
       <button type="button" class="btn ghost sm hide-phone" id="onion" aria-pressed="false"><span data-i18n="stage.onion"></span></button>
       <span class="timecode" id="time"><b>0.00</b> / 0.00 s</span>
       <span class="grow"></span>
       <button type="button" class="btn ghost sm hide-phone" id="loop" aria-pressed="true">
         <svg class="ic" aria-hidden="true"><use href="#i-loop"/></svg><span data-i18n="stage.loop"></span>
       </button>
-      <div class="seg hide-phone" id="speed" role="group" data-i18n-label="stage.speed">
-        <button type="button" data-speed="0.25" aria-pressed="false">¼×</button>
-        <button type="button" data-speed="0.5" aria-pressed="false">½×</button>
-        <button type="button" data-speed="1" aria-pressed="true">1×</button>
-      </div>
+      <details class="transport-more hide-phone" id="transportMore">
+        <summary class="btn ghost sm"><span data-i18n="stage.more"></span></summary>
+        <div class="transport-more-panel">
+          <select class="clip-pick" id="overlay" data-i18n-label="stage.layer" disabled></select>
+          <button type="button" class="btn ghost sm" id="blend" aria-pressed="false"><span data-i18n="stage.blend"></span></button>
+          <div class="seg" id="speed" role="group" data-i18n-label="stage.speed">
+            <button type="button" data-speed="0.25" aria-pressed="false">¼×</button>
+            <button type="button" data-speed="0.5" aria-pressed="false">½×</button>
+            <button type="button" data-speed="1" aria-pressed="true">1×</button>
+          </div>
+        </div>
+      </details>
     </div>
 
     <section class="dock" id="keysPanel" role="tabpanel" aria-labelledby="tabKeys">
