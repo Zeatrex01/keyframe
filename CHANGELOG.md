@@ -5,19 +5,12 @@ All notable changes to this project. The format follows
 
 ## Unreleased
 
-### Fixed
-
-- A tidier studio page on laptop screens. The clip picker no longer shrinks to an empty box under
-  about 1400 px; layer, blend and speed, used rarely, sit under one **More** button so the transport
-  holds play, clip, onion skin and loop; the keys dock may take 42% of the height instead of 34%; and
-  scroll bars are thin and in the theme's colours instead of the system's wide grey bars. Gate:
-  `test/transport-layout.test.js`.
-
 ## 0.0.6-beta - 2026-12-16
 
 An agent-first release: every tool works without the page, a Claude Code plugin brings the tools and
 the workflow to any agent, the person chooses and locks a project's style, and a vehicle component
-draws cars with swappable body kits.
+draws cars with swappable body kits. Its showcase is Mod Garage, a small car-flipping game whose
+cars, people, garage and menu were all drawn with Keyframe.
 
 ### Added
 
@@ -113,8 +106,9 @@ draws cars with swappable body kits.
 
 ### Changed
 
-- The README opens its pictures with the car pack: sixty cars from the vehicle component, ten bodies
-  in six kit sets, and shows the plugin's install lines beside the app and the source.
+- The README opens its pictures with Mod Garage (its menu, its garage and the five period cars) and
+  the car pack: sixty cars from the vehicle component, ten bodies in six kit sets, and shows the
+  plugin's install lines beside the app and the source.
 - The README's pictures are new, taken from the 0.0.5 studio: describing a hero, her clips,
   rewinding clips, onion skin with the curve view, one skeleton in every look, hero, enemy and
   world drawn in the studio, and Inbetween in Godot. The 0.0.1 screenshots are gone, and a gate
@@ -124,6 +118,12 @@ draws cars with swappable body kits.
   that every README link resolves and that every `KS_` setting the code reads is in `docs/setup.md`.
 
 ### Fixed
+
+- A tidier studio page on laptop screens. The clip picker no longer shrinks to an empty box under
+  about 1400 px; layer, blend and speed, used rarely, sit under one **More** button so the transport
+  holds play, clip, onion skin and loop; the keys dock may take 42% of the height instead of 34%; and
+  scroll bars are thin and in the theme's colours instead of the system's wide grey bars. Gate:
+  `test/transport-layout.test.js`.
 
 - Clean edges in delivered art: a component's parts (figure, vehicle and the rest) now reach past
   their box by what their outlines, drop shadows, paper lifts, blurs and overhanging shapes add, so

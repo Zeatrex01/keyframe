@@ -41,12 +41,14 @@
 - **Game-ready.** Dressable characters, effects, onion skin and curves, a Godot 4 add-on, and the
   Spine 4.2 JSON format on the studio's own engine, with no Spine code.
 
-The opening above was made the same way, in the studio, and exported as one HTML file
-([`docs/brand/intro.html`](docs/brand/intro.html)); its source is in [`examples/opening`](examples/opening).
+The opening above was made the same way, in the studio, and exported as one HTML file ([`docs/brand/intro.html`](docs/brand/intro.html)); its source is in [`examples/opening`](examples/opening).
 
 <p align="center">
+  <img src="docs/screenshots/mod-garage-menu.jpg" alt="Mod Garage's main menu: a garage on a sunny street under a MOD GARAGE sign, the mechanic and a white race hatch inside, and three priced cars at the kerb" width="445"> <img src="docs/screenshots/mod-garage-garage.jpg" alt="Mod Garage's garage: a blue hatchback on the lift with its front bumper off, the inspection list on the left and the parts catalogue on the right" width="445"><br>
+  <b>Mod Garage</b>, a small game about buying, fixing and selling used cars: its cars, people, garage and menu were all drawn with Keyframe. <!-- Mod Garage itch.io link goes here at launch --><br><br>
+  <img src="docs/screenshots/mod-garage-period-cars.jpg" alt="Thirty cars in side view: five period bodies, a 1970s saloon, a 1960s fastback, a 1980s wedge with pop-up lamps, a rear-drive coupe and a long low hardtop, each in six kits" width="900"><br>
   <img src="docs/screenshots/cars-sixty-builds.jpg" alt="Sixty cars in side view, ten rows of bodies from sedan to GT and six columns of kits: factory, street, race, off-road, used with rust, and show" width="900"><br>
-  Sixty ready cars from one component: ten bodies in six kit sets, and every part fits every body.
+  Fifteen bodies from one component, each in six kit sets, and every part fits every body: Mod Garage's five period cars above, ten modern bodies below.
 </p>
 
 <table>
@@ -61,9 +63,7 @@ The opening above was made the same way, in the studio, and exported as one HTML
 </table>
 
 <p align="center">
-  <img src="docs/screenshots/one-skeleton-every-look.jpg" alt="The Warrior example in plate armour with a sword, the look and the weapon named above it" width="760">
-</p>
-<p align="center">
+  <img src="docs/screenshots/one-skeleton-every-look.jpg" alt="The Warrior example in plate armour with a sword, the look and the weapon named above it" width="760"><br>
   <img src="docs/screenshots/onion-skin-run.gif" alt="The hero's run on the stage with onion skin, beside the curve view of the front thigh's rotation" width="640">
 </p>
 
